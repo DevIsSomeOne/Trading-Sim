@@ -1,0 +1,2803 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>try { var t = localStorage.getItem('apextrade_theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'); document.documentElement.classList.toggle('dark', t === 'dark') } catch (e) { }</script>
+    <title>ApexTrade — Pro Stock & Crypto Investing Simulator</title>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet" />
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Instrument Sans', 'system-ui', 'sans-serif'],
+                        mono: ['Instrument Sans', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#f6f7f9',
+                        card: '#0f1623',
+                        cardHover: '#151e30',
+                        white: 'rgb(var(--ink) / <alpha-value>)',
+                        slate: { 200: 'rgb(var(--s200) / <alpha-value>)', 300: 'rgb(var(--s300) / <alpha-value>)', 400: 'rgb(var(--s400) / <alpha-value>)', 500: 'rgb(var(--s500) / <alpha-value>)', 950: 'rgb(var(--s950) / <alpha-value>)' },
+                        emerald: { 200: 'rgb(var(--e200) / <alpha-value>)', 300: 'rgb(var(--e300) / <alpha-value>)', 400: 'rgb(var(--e400) / <alpha-value>)', 500: 'rgb(var(--e500) / <alpha-value>)', 600: 'rgb(var(--e600) / <alpha-value>)' },
+                        rose: { 300: 'rgb(var(--r300) / <alpha-value>)', 400: 'rgb(var(--r400) / <alpha-value>)', 500: 'rgb(var(--r500) / <alpha-value>)' },
+                        amber: { 200: 'rgb(var(--a200) / <alpha-value>)', 300: 'rgb(var(--a300) / <alpha-value>)', 400: 'rgb(var(--a400) / <alpha-value>)', 500: 'rgb(var(--a500) / <alpha-value>)' },
+                        sky: { 200: 'rgb(var(--k200) / <alpha-value>)', 300: 'rgb(var(--k300) / <alpha-value>)', 400: 'rgb(var(--k400) / <alpha-value>)', 500: 'rgb(var(--k500) / <alpha-value>)' },
+                        purple: { 400: 'rgb(var(--p400) / <alpha-value>)', 500: 'rgb(var(--p500) / <alpha-value>)' },
+                        emeraldGain: 'rgb(var(--e400) / <alpha-value>)',
+                        roseLoss: '#be123c',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- Lucide Icons via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+
+    <style>
+        body {
+            background-color: var(--bg);
+            color: #0f172a;
+            font-family: 'Instrument Sans', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Subtle Glassmorphism & Elevation */
+        .glass-card {
+            background: linear-gradient(145deg, rgba(17, 24, 39, 0.78), rgba(11, 16, 27, 0.92));
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+        }
+
+        .glass-modal {
+            background: rgba(13, 19, 32, 0.96);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--thumb);
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--thumb-h);
+        }
+
+        /* Price Tick Flash Animations */
+        @keyframes flashGreen {
+            0% {
+                background-color: rgba(21, 128, 61, 0.28);
+            }
+
+            100% {
+                background-color: transparent;
+            }
+        }
+
+        @keyframes flashRed {
+            0% {
+                background-color: rgba(190, 18, 60, 0.28);
+            }
+
+            100% {
+                background-color: transparent;
+            }
+        }
+
+        .tick-up {
+            animation: flashGreen 0.85s ease-out;
+        }
+
+        .tick-down {
+            animation: flashRed 0.85s ease-out;
+        }
+
+        /* Number input spinner removal */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        .glass-card {
+            background: var(--card);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            border: 1px solid var(--line);
+            box-shadow: none
+        }
+
+        .glass-modal {
+            background: var(--modal);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            border: 1px solid var(--line-modal)
+        }
+
+        .font-mono,
+        td,
+        th {
+            font-variant-numeric: tabular-nums
+        }
+
+        .uppercase {
+            text-transform: none
+        }
+
+        .tracking-wider {
+            letter-spacing: 0
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--focus);
+            outline-offset: 2px
+        }
+
+        input:focus-visible {
+            outline: none
+        }
+
+        input:focus {
+            border-color: var(--focus) !important
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+            * {
+                animation: none !important;
+                transition: none !important
+            }
+        }
+
+        [class*="shadow-"] {
+            box-shadow: none !important
+        }
+
+        .animate-ping {
+            animation: none !important;
+            opacity: 0 !important
+        }
+
+        .glass-card {
+            border-radius: 12px
+        }
+
+        .glass-card {
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .05)
+        }
+
+        .glass-modal {
+            box-shadow: 0 24px 60px -20px rgba(15, 23, 42, .28)
+        }
+
+        .bg-black\/75 {
+            background: rgba(15, 23, 42, .45) !important
+        }
+
+        .font-bold {
+            font-weight: 600
+        }
+
+        .bg-rose-500.text-white,
+        .hover\:bg-rose-500:hover,
+        .hover\:bg-emerald-500:hover,
+        .group:hover .group-hover\:bg-emerald-500 {
+            color: #fff !important
+        }
+
+        @keyframes flashGreen {
+            0% {
+                background-color: rgba(21, 128, 61, .09)
+            }
+
+            100% {
+                background-color: transparent
+            }
+        }
+
+        @keyframes flashRed {
+            0% {
+                background-color: rgba(190, 18, 60, .09)
+            }
+
+            100% {
+                background-color: transparent
+            }
+        }
+
+        :root {
+            color-scheme: light;
+            --bg: #f6f7f9;
+            --card: #ffffff;
+            --modal: #ffffff;
+            --line: #e4e7ec;
+            --line-modal: #d9dde3;
+            --hdr: rgba(255, 255, 255, .9);
+            --thumb: #cbd5e1;
+            --thumb-h: #94a3b8;
+            --focus: #1e3a8a;
+            --ink: 15 23 42;
+            --s200: 51 65 85;
+            --s300: 71 85 105;
+            --s400: 95 107 126;
+            --s500: 122 133 153;
+            --s950: 255 255 255;
+            --e200: 22 101 52;
+            --e300: 22 101 52;
+            --e400: 21 128 61;
+            --e500: 21 128 61;
+            --e600: 22 101 52;
+            --r300: 159 18 57;
+            --r400: 190 18 60;
+            --r500: 190 18 60;
+            --a200: 30 58 138;
+            --a300: 30 64 175;
+            --a400: 30 58 138;
+            --a500: 30 58 138;
+            --k200: 30 41 59;
+            --k300: 51 65 85;
+            --k400: 51 65 85;
+            --k500: 30 58 138;
+            --p400: 51 65 85;
+            --p500: 51 65 85;
+        }
+
+        .dark {
+            color-scheme: dark;
+            --bg: #0e1013;
+            --card: #15181d;
+            --modal: #181b21;
+            --line: #262a31;
+            --line-modal: #2e333b;
+            --hdr: rgba(14, 16, 19, .9);
+            --thumb: #2a2f38;
+            --thumb-h: #3a414d;
+            --focus: #7aa2f7;
+            --ink: 241 245 249;
+            --s200: 226 232 240;
+            --s300: 203 213 225;
+            --s400: 148 163 184;
+            --s500: 117 130 150;
+            --s950: 14 16 19;
+            --e200: 187 236 208;
+            --e300: 134 214 165;
+            --e400: 110 201 148;
+            --e500: 74 168 112;
+            --e600: 60 140 94;
+            --r300: 252 165 175;
+            --r400: 244 126 141;
+            --r500: 225 85 106;
+            --a200: 191 211 255;
+            --a300: 147 180 250;
+            --a400: 122 162 247;
+            --a500: 96 140 240;
+            --k200: 203 213 225;
+            --k300: 148 163 184;
+            --k400: 148 163 184;
+            --k500: 122 162 247;
+            --p400: 148 163 184;
+            --p500: 148 163 184;
+        }
+
+        .app-hdr {
+            background: var(--hdr)
+        }
+
+        .dark .glass-card {
+            box-shadow: none
+        }
+
+        .dark .glass-modal {
+            box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .7)
+        }
+
+        .dark .bg-black\/75 {
+            background: rgba(0, 0, 0, .65) !important
+        }
+
+        @keyframes flashGreenD {
+            0% {
+                background-color: rgba(74, 168, 112, .16)
+            }
+
+            100% {
+                background-color: transparent
+            }
+        }
+
+        @keyframes flashRedD {
+            0% {
+                background-color: rgba(229, 85, 106, .16)
+            }
+
+            100% {
+                background-color: transparent
+            }
+        }
+
+        .dark .tick-up {
+            animation-name: flashGreenD
+        }
+
+        .dark .tick-down {
+            animation-name: flashRedD
+        }
+
+        select option {
+            background-color: var(--modal);
+            color: rgb(var(--ink));
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- ==================== TOP NAVIGATION BAR ==================== -->
+    <header class="sticky top-0 z-40 border-b border-white/10 app-hdr backdrop-blur-xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Brand Identity -->
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                    <i data-lucide="trending-up" class="w-5 h-5 text-slate-950 stroke-[2.5]"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-lg tracking-tight text-white">ApexTrade</span>
+                        <span
+                            class="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">PRO
+                            SIM</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">Paper Trading & Multi-Asset Terminal</p>
+                </div>
+            </div>
+
+            <!-- Center Quick Search Trigger (Desktop) -->
+            <div class="hidden md:flex items-center flex-1 max-w-md mx-4">
+                <div class="relative w-full">
+                    <i data-lucide="search"
+                        class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="navQuickSearch" placeholder="Search 75+ stocks, ETFs, crypto…  ( / )"
+                        class="w-full bg-white/[0.04] hover:bg-white/[0.06] focus:bg-white/[0.08] text-sm text-white placeholder-slate-400 pl-10 pr-4 py-2 rounded-xl border border-white/10 focus:border-emerald-500/50 focus:outline-none transition-all" />
+                </div>
+            </div>
+
+            <!-- Right Controls: Live Feed Toggle, API Settings, Reset -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Live Market Feed Toggle -->
+                <button id="liveFeedToggleBtn" onclick="toggleLiveFeed()"
+                    class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all cursor-pointer bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20"
+                    title="Toggle live simulated price ticks">
+                    <span id="liveIndicatorDot" class="relative flex h-2 w-2">
+                        <span
+                            class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                    <span class="hidden sm:inline">Live Feed:</span>
+                    <span id="liveFeedStatusText" class="font-mono font-semibold">ON</span>
+                </button>
+
+                <button id="themeToggleBtn" onclick="toggleTheme()"
+                    class="p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-medium bg-white/[0.04] hover:bg-white/[0.09] text-slate-300 border border-white/10 flex items-center gap-1.5 transition-all cursor-pointer"
+                    aria-label="Switch color theme"></button>
+
+                <!-- API Settings Button -->
+                <button onclick="openApiModal()"
+                    class="p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-medium bg-white/[0.04] hover:bg-white/[0.09] text-slate-300 border border-white/10 flex items-center gap-1.5 transition-all cursor-pointer"
+                    title="Configure Live Financial API">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-slate-400"></i>
+                    <span class="hidden lg:inline">API Feed</span>
+                </button>
+
+                <!-- Reset Portfolio Button -->
+                <button onclick="openResetModal()"
+                    class="p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-medium bg-white/[0.04] hover:bg-rose-500/15 text-slate-300 hover:text-rose-300 border border-white/10 hover:border-rose-500/30 flex items-center gap-1.5 transition-all cursor-pointer"
+                    title="Reset $100,000 Simulator">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden lg:inline">Reset</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- ==================== 1. PORTFOLIO KPI OVERVIEW CARDS ==================== -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <!-- Total Portfolio Value -->
+            <div class="glass-card rounded-2xl p-5 transition-all hover:border-white/20 sm:col-span-2">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Total Portfolio
+                        Value</span>
+                    <div
+                        class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                        <i data-lucide="wallet" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div id="kpiTotalValue"
+                    class="text-3xl sm:text-4xl lg:text-5xl font-bold font-mono tracking-tight text-white">$100,000.00
+                </div>
+                <div class="mt-2 flex items-center gap-2 text-xs">
+                    <span id="kpiTotalBadge"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono font-medium bg-emerald-500/15 text-emerald-400">
+                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> +0.00%
+                    </span>
+                    <span class="text-slate-500">vs. $100k start</span>
+                </div>
+            </div>
+
+            <!-- Net Profit / Loss -->
+            <div class="glass-card rounded-2xl p-5 transition-all hover:border-white/20">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Net Profit / Loss</span>
+                    <div id="kpiPnlIconWrap"
+                        class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                        <i data-lucide="trending-up" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div id="kpiNetPnl" class="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-emerald-400">
+                    +$0.00</div>
+                <div class="mt-2 flex items-center gap-2 text-xs">
+                    <span id="kpiUnrealizedText" class="text-slate-400 font-mono">Unrealized P&L</span>
+                </div>
+            </div>
+
+            <!-- Available Cash Balance -->
+            <div class="glass-card rounded-2xl p-5 transition-all hover:border-white/20">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Buying Power (Cash)</span>
+                    <div
+                        class="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
+                        <i data-lucide="dollar-sign" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div id="kpiCashBalance" class="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-white">
+                    $100,000.00</div>
+                <div class="mt-2 flex items-center gap-2 text-xs">
+                    <span id="kpiCashPct" class="text-sky-400 font-mono font-medium">100.0%</span>
+                    <span class="text-slate-500">liquid USD available</span>
+                </div>
+            </div>
+
+            <!-- Total Invested Capital -->
+            <div class="glass-card rounded-2xl p-5 transition-all hover:border-white/20">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Invested Assets</span>
+                    <div
+                        class="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+                        <i data-lucide="pie-chart" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div id="kpiInvestedValue" class="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-white">
+                    $0.00</div>
+                <div class="mt-2 flex items-center gap-2 text-xs">
+                    <span id="kpiPositionsCount" class="text-purple-400 font-mono font-medium">0 Active Positions</span>
+                    <span class="text-slate-500">in market</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== MARKET MOVERS TICKER STRIP ==================== -->
+        <section class="glass-card rounded-2xl px-4 py-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+                        <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-400"></i>
+                        Top Movers
+                    </span>
+                    <span class="text-[11px] text-slate-500 hidden sm:inline">Click to trade</span>
+                </div>
+                <div id="topMoversStrip" class="flex items-center gap-2 overflow-x-auto pb-0.5 sm:pb-0">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. CHART + LIVE MARKET EXPLORER GRID ==================== -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Left Column (7 cols): Interactive Portfolio Performance Chart & Holdings/History -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- Portfolio Chart Card -->
+                <div class="glass-card rounded-2xl p-5 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 class="text-base font-semibold text-white">Portfolio Performance</h2>
+                                <span id="chartPeriodBadge"
+                                    class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">+2.48%</span>
+                            </div>
+                            <p id="chartHoverSubtext" class="text-xs text-slate-400 mt-0.5">Real-time equity curve &
+                                historical simulation</p>
+                        </div>
+
+                        <!-- Timeframe Selector Pills -->
+                        <div class="inline-flex items-center bg-white/[0.04] p-1 rounded-xl border border-white/10 self-start sm:self-auto"
+                            id="timeframeTabs">
+                            <button data-tf="1D"
+                                class="tf-btn px-3 py-1 rounded-lg text-xs font-mono font-semibold bg-amber-400 text-slate-950 transition-all cursor-pointer">1D</button>
+                            <button data-tf="1W"
+                                class="tf-btn px-3 py-1 rounded-lg text-xs font-mono font-medium text-slate-400 hover:text-white transition-all cursor-pointer">1W</button>
+                            <button data-tf="1M"
+                                class="tf-btn px-3 py-1 rounded-lg text-xs font-mono font-medium text-slate-400 hover:text-white transition-all cursor-pointer">1M</button>
+                            <button data-tf="1Y"
+                                class="tf-btn px-3 py-1 rounded-lg text-xs font-mono font-medium text-slate-400 hover:text-white transition-all cursor-pointer">1Y</button>
+                            <button data-tf="ALL"
+                                class="tf-btn px-3 py-1 rounded-lg text-xs font-mono font-medium text-slate-400 hover:text-white transition-all cursor-pointer">ALL</button>
+                        </div>
+                    </div>
+
+                    <!-- Responsive Chart Canvas Wrapper -->
+                    <div class="relative w-full h-64 sm:h-72">
+                        <canvas id="portfolioChart"></canvas>
+                    </div>
+
+                    <!-- Portfolio Allocation Breakdown Bar -->
+                    <div class="mt-4 pt-4 border-t border-white/10">
+                        <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+                            <span class="font-medium">Portfolio Allocation</span>
+                            <div id="allocationLegend" class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono">
+                            </div>
+                        </div>
+                        <div id="allocationBar" class="w-full h-2 rounded-full bg-white/[0.06] overflow-hidden flex">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Open Positions, Limit Orders & Transaction History Tabs -->
+                <div class="glass-card rounded-2xl overflow-hidden">
+                    <!-- Tab Header -->
+                    <div
+                        class="flex items-center justify-between px-5 pt-4 pb-3 border-b border-white/10 overflow-x-auto">
+                        <div class="flex items-center gap-2">
+                            <button id="tabHoldingsBtn" onclick="switchPortfolioTab('holdings')"
+                                class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 text-white transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap">
+                                <i data-lucide="briefcase" class="w-4 h-4 text-emerald-400"></i>
+                                Open Positions
+                                <span id="badgeHoldingsCount"
+                                    class="text-[11px] font-mono px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300">0</span>
+                            </button>
+                            <button id="tabOrdersBtn" onclick="switchPortfolioTab('orders')"
+                                class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-white/[0.04] transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap">
+                                <i data-lucide="target" class="w-4 h-4 text-slate-400"></i>
+                                Limit Orders
+                                <span id="badgeOrdersCount"
+                                    class="text-[11px] font-mono px-1.5 py-0.2 rounded-full bg-white/10 text-slate-300">0</span>
+                            </button>
+                            <button id="tabHistoryBtn" onclick="switchPortfolioTab('history')"
+                                class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-white/[0.04] transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap">
+                                <i data-lucide="history" class="w-4 h-4 text-slate-400"></i>
+                                Order History
+                                <span id="badgeHistoryCount"
+                                    class="text-[11px] font-mono px-1.5 py-0.2 rounded-full bg-white/10 text-slate-300">0</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- HOLDINGS TABLE VIEW -->
+                    <div id="holdingsPanel" class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr
+                                    class="border-b border-white/10 text-[11px] font-mono uppercase tracking-wider text-slate-400 bg-white/[0.01]">
+                                    <th class="py-3 px-4">Asset</th>
+                                    <th class="py-3 px-3 text-right">Qty</th>
+                                    <th class="py-3 px-3 text-right hidden sm:table-cell">Avg Cost</th>
+                                    <th class="py-3 px-3 text-right">Market Price</th>
+                                    <th class="py-3 px-3 text-right">Total Value</th>
+                                    <th class="py-3 px-3 text-right">Return</th>
+                                    <th class="py-3 px-4 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="holdingsTableBody" class="divide-y divide-white/[0.06] text-sm">
+                                <!-- Populated dynamically via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- LIMIT ORDERS VIEW -->
+                    <div id="ordersPanel" class="hidden overflow-x-auto max-h-[380px] overflow-y-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr
+                                    class="border-b border-white/10 text-[11px] font-mono uppercase tracking-wider text-slate-400 bg-white/[0.01]">
+                                    <th class="py-3 px-4">Side</th>
+                                    <th class="py-3 px-3">Asset</th>
+                                    <th class="py-3 px-3 text-right">Target Price</th>
+                                    <th class="py-3 px-3 text-right hidden sm:table-cell">Current</th>
+                                    <th class="py-3 px-3 text-right">Order Size</th>
+                                    <th class="py-3 px-4 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTableBody" class="divide-y divide-white/[0.06] text-sm">
+                                <!-- Populated dynamically via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- TRANSACTION HISTORY VIEW -->
+                    <div id="historyPanel" class="hidden overflow-x-auto max-h-[380px] overflow-y-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr
+                                    class="border-b border-white/10 text-[11px] font-mono uppercase tracking-wider text-slate-400 bg-white/[0.01]">
+                                    <th class="py-3 px-4">Time</th>
+                                    <th class="py-3 px-3">Side</th>
+                                    <th class="py-3 px-3">Asset</th>
+                                    <th class="py-3 px-3 text-right">Qty</th>
+                                    <th class="py-3 px-3 text-right">Exec. Price</th>
+                                    <th class="py-3 px-4 text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody" class="divide-y divide-white/[0.06] text-sm">
+                                <!-- Populated dynamically via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Live Market News & Catalysts Card -->
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="flex items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                                <i data-lucide="newspaper" class="w-4 h-4 text-sky-400"></i>
+                                Market Wire & Catalysts
+                            </h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Live simulated news events that move sectors &
+                                tickers</p>
+                        </div>
+                        <button onclick="triggerMarketNewsEvent(true)"
+                            class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/[0.04] hover:bg-white/[0.09] text-slate-200 border border-white/10 flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
+                            title="Simulate a breaking market catalyst">
+                            <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i>
+                            New Catalyst
+                        </button>
+                    </div>
+                    <div id="newsFeedList" class="space-y-2.5 max-h-[290px] overflow-y-auto pr-1">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column (5 cols): Live Stock & Crypto Market Explorer -->
+            <div class="lg:col-span-5">
+                <div class="glass-card rounded-2xl p-5 flex flex-col h-full">
+                    <!-- Market Header -->
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                                <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i>
+                                Market Explorer
+                                <span id="marketCountLabel"
+                                    class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-white/[0.05] text-slate-300">82</span>
+                            </h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Stocks, ETFs, Crypto & Commodities</p>
+                        </div>
+                        <span id="dataSourceBadge"
+                            class="text-[10px] font-mono uppercase px-2 py-1 rounded-lg bg-white/[0.05] text-slate-300 border border-white/10">
+                            SIM FEED
+                        </span>
+                    </div>
+
+                    <!-- Search, Category, Sector & Sort Filters -->
+                    <div class="space-y-2.5 mb-4">
+                        <div class="relative">
+                            <i data-lucide="search"
+                                class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="marketSearchInput"
+                                placeholder="Filter by ticker, company, or sector..."
+                                class="w-full bg-white/[0.04] focus:bg-white/[0.07] text-sm text-white placeholder-slate-400 pl-10 pr-4 py-2.5 rounded-xl border border-white/10 focus:border-emerald-500/50 focus:outline-none transition-all" />
+                        </div>
+
+                        <!-- Category Pills -->
+                        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                            <button data-cat="ALL"
+                                class="cat-filter-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-400/15 text-amber-200 border border-amber-400/30 transition-all cursor-pointer whitespace-nowrap">
+                                All
+                            </button>
+                            <button data-cat="STOCK"
+                                class="cat-filter-btn px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white/[0.04] text-slate-400 hover:text-white border border-white/10 transition-all cursor-pointer whitespace-nowrap">
+                                Stocks
+                            </button>
+                            <button data-cat="ETF"
+                                class="cat-filter-btn px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white/[0.04] text-slate-400 hover:text-white border border-white/10 transition-all cursor-pointer whitespace-nowrap">
+                                ETFs
+                            </button>
+                            <button data-cat="CRYPTO"
+                                class="cat-filter-btn px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white/[0.04] text-slate-400 hover:text-white border border-white/10 transition-all cursor-pointer whitespace-nowrap">
+                                Crypto
+                            </button>
+                            <button data-cat="COMMODITY"
+                                class="cat-filter-btn px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white/[0.04] text-slate-400 hover:text-white border border-white/10 transition-all cursor-pointer whitespace-nowrap">
+                                Commodities
+                            </button>
+                            <button data-cat="WATCHLIST"
+                                class="cat-filter-btn px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white/[0.04] text-slate-400 hover:text-white border border-white/10 transition-all cursor-pointer whitespace-nowrap">
+                                ★ Saved
+                            </button>
+                        </div>
+
+                        <!-- Sector & Sort Controls -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="sectorFilterSelect" aria-label="Filter by sector"
+                                class="w-full bg-white/[0.04] text-xs text-slate-200 px-3 py-2 rounded-xl border border-white/10 focus:outline-none cursor-pointer">
+                                <option value="ALL">All Sectors</option>
+                            </select>
+                            <select id="marketSortSelect" aria-label="Sort assets"
+                                class="w-full bg-white/[0.04] text-xs text-slate-200 px-3 py-2 rounded-xl border border-white/10 focus:outline-none cursor-pointer">
+                                <option value="DEFAULT">Sort: Featured</option>
+                                <option value="GAINERS">Top Gainers</option>
+                                <option value="LOSERS">Top Losers</option>
+                                <option value="VOLATILE">Most Volatile</option>
+                                <option value="PRICE_DESC">Price: High → Low</option>
+                                <option value="PRICE_ASC">Price: Low → High</option>
+                                <option value="ALPHA">Ticker: A → Z</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Scrollable Asset Watchlist -->
+                    <div id="marketAssetList" class="space-y-2 overflow-y-auto max-h-[820px] pr-1">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- ==================== BUY / SELL ORDER TICKET MODAL ==================== -->
+    <div id="tradeModal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeTradeModal()"
+        class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div
+            class="glass-modal w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl animate-[fadeIn_0.15s_ease-out]">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="modalAssetIcon"
+                        class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center font-mono font-bold text-xs text-white shrink-0">
+                        AAPL
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h3 id="modalAssetName" class="font-bold text-white text-base truncate">Apple Inc.</h3>
+                            <span id="modalAssetBadge"
+                                class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-slate-300 shrink-0">STOCK</span>
+                            <span id="modalAssetSector"
+                                class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 shrink-0">Tech</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs font-mono mt-0.5">
+                            <span id="modalAssetPrice" class="text-white font-semibold">$228.50</span>
+                            <span id="modalAssetChange" class="text-emerald-400">+1.42%</span>
+                            <span id="modalAssetMeta" class="text-slate-400 text-[11px] hidden sm:inline"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button id="modalWatchlistBtn" onclick="toggleCurrentModalWatchlist()"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-amber-400 hover:bg-white/10 transition-colors cursor-pointer"
+                        title="Toggle Watchlist">
+                        <i data-lucide="star" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="closeTradeModal()"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Live Asset Chart & Fundamentals Strip -->
+            <div class="px-6 pt-3.5 pb-3 border-b border-white/10 bg-white/[0.015] space-y-2.5">
+                <p id="modalAssetDesc" class="text-xs text-slate-400 leading-relaxed"></p>
+                <div class="h-28 w-full">
+                    <canvas id="assetDetailChart"></canvas>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-[11px] font-mono pt-1">
+                    <div class="rounded-lg bg-white/[0.03] border border-white/10 px-2.5 py-1.5">
+                        <span class="text-slate-400 block text-[10px]">Session Low</span>
+                        <span id="modalDayLow" class="text-white font-semibold">$0.00</span>
+                    </div>
+                    <div class="rounded-lg bg-white/[0.03] border border-white/10 px-2.5 py-1.5">
+                        <span class="text-slate-400 block text-[10px]">Session High</span>
+                        <span id="modalDayHigh" class="text-white font-semibold">$0.00</span>
+                    </div>
+                    <div class="rounded-lg bg-white/[0.03] border border-white/10 px-2.5 py-1.5">
+                        <span class="text-slate-400 block text-[10px]">Market Cap / Size</span>
+                        <span id="modalMarketCap" class="text-white font-semibold">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Buy / Sell Mode Tabs -->
+            <div class="grid grid-cols-2 border-b border-white/10 bg-white/[0.02]">
+                <button id="orderSideBuyBtn" onclick="setOrderSide('BUY')"
+                    class="py-3 text-sm font-bold text-emerald-400 border-b-2 border-emerald-400 bg-emerald-500/10 transition-all cursor-pointer">
+                    Buy <span id="buyTabTicker">AAPL</span>
+                </button>
+                <button id="orderSideSellBtn" onclick="setOrderSide('SELL')"
+                    class="py-3 text-sm font-semibold text-slate-400 border-b-2 border-transparent hover:text-white transition-all cursor-pointer">
+                    Sell <span id="sellTabTicker">AAPL</span>
+                </button>
+            </div>
+
+            <!-- Order Form Body -->
+            <div class="p-6 space-y-4">
+                <!-- Order Type & Input Unit Toggle -->
+                <div class="flex items-center justify-between gap-2 text-xs">
+                    <div class="inline-flex rounded-lg bg-white/[0.05] p-0.5 border border-white/10">
+                        <button id="typeMarketBtn" onclick="setOrderType('MARKET')"
+                            class="px-2.5 py-1 rounded-md font-semibold bg-white/15 text-white transition-all cursor-pointer">
+                            Market
+                        </button>
+                        <button id="typeLimitBtn" onclick="setOrderType('LIMIT')"
+                            class="px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-white transition-all cursor-pointer">
+                            Limit
+                        </button>
+                    </div>
+                    <div class="inline-flex rounded-lg bg-white/[0.05] p-0.5 border border-white/10">
+                        <button id="unitUsdBtn" onclick="setOrderUnit('USD')"
+                            class="px-2.5 py-1 rounded-md font-mono font-semibold bg-white/15 text-white transition-all cursor-pointer">
+                            USD ($)
+                        </button>
+                        <button id="unitQtyBtn" onclick="setOrderUnit('QTY')"
+                            class="px-2.5 py-1 rounded-md font-mono font-medium text-slate-400 hover:text-white transition-all cursor-pointer">
+                            Shares / Qty
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Limit Price Input (shown only for Limit Orders) -->
+                <div id="limitPriceGroup" class="hidden">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-medium text-slate-400">Target Limit Price (USD)</label>
+                        <span id="limitHintText" class="text-[11px] font-mono text-slate-400">Triggers when price ≤
+                            target</span>
+                    </div>
+                    <div class="relative">
+                        <span
+                            class="absolute left-4 top-1/2 -translate-y-1/2 font-mono text-sm font-semibold text-slate-400">$</span>
+                        <input type="number" id="limitPriceInput" step="any" min="0" placeholder="0.00"
+                            oninput="recalculateOrderPreview()"
+                            class="w-full bg-white/[0.05] focus:bg-white/[0.08] text-white font-mono text-base font-semibold pl-9 pr-4 py-2.5 rounded-xl border border-white/15 focus:border-sky-500 focus:outline-none transition-all" />
+                    </div>
+                </div>
+
+                <!-- Amount / Quantity Input -->
+                <div>
+                    <label id="orderInputLabel" class="block text-xs font-medium text-slate-400 mb-1.5">Investment
+                        Amount (USD)</label>
+                    <div class="relative">
+                        <span id="orderInputPrefix"
+                            class="absolute left-4 top-1/2 -translate-y-1/2 font-mono text-lg font-semibold text-slate-400">$</span>
+                        <input type="number" id="orderAmountInput" step="any" min="0" placeholder="0.00"
+                            oninput="recalculateOrderPreview()"
+                            class="w-full bg-white/[0.05] focus:bg-white/[0.08] text-white font-mono text-xl font-bold pl-9 pr-4 py-3 rounded-xl border border-white/15 focus:border-emerald-500 focus:outline-none transition-all" />
+                    </div>
+
+                    <!-- Quick Allocation Percentage Buttons -->
+                    <div class="grid grid-cols-4 gap-2 mt-2.5">
+                        <button type="button" onclick="applyQuickPercent(0.25)"
+                            class="py-1.5 rounded-lg text-xs font-mono font-medium bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 border border-white/10 transition-all cursor-pointer">25%</button>
+                        <button type="button" onclick="applyQuickPercent(0.50)"
+                            class="py-1.5 rounded-lg text-xs font-mono font-medium bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 border border-white/10 transition-all cursor-pointer">50%</button>
+                        <button type="button" onclick="applyQuickPercent(0.75)"
+                            class="py-1.5 rounded-lg text-xs font-mono font-medium bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 border border-white/10 transition-all cursor-pointer">75%</button>
+                        <button type="button" onclick="applyQuickPercent(1.00)"
+                            class="py-1.5 rounded-lg text-xs font-mono font-semibold bg-white/[0.08] hover:bg-white/[0.15] text-emerald-400 border border-emerald-500/30 transition-all cursor-pointer">MAX</button>
+                    </div>
+                </div>
+
+                <!-- Order Summary Breakdown Box -->
+                <div class="rounded-xl bg-white/[0.03] border border-white/10 p-4 space-y-2.5 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-slate-400" id="availableBalanceLabel">Available Buying Power</span>
+                        <span id="modalAvailableBalance" class="font-mono font-semibold text-white">$100,000.00</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Current Position</span>
+                        <span id="modalCurrentPosition" class="font-mono text-slate-300">0.0000 shares</span>
+                    </div>
+                    <div class="border-t border-white/10 pt-2.5 flex justify-between items-center">
+                        <span class="text-slate-300 font-medium" id="estimatedOutputLabel">Estimated Shares</span>
+                        <span id="modalEstimatedOutput"
+                            class="font-mono text-sm font-bold text-emerald-400">0.000000</span>
+                    </div>
+                </div>
+
+                <!-- Validation Error Message -->
+                <div id="orderValidationMsg"
+                    class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3.5 py-2.5 flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                    <span id="orderValidationText">Insufficient funds for this order.</span>
+                </div>
+
+                <!-- Execute Order CTA Button -->
+                <button id="executeOrderBtn" onclick="executeTradeOrder()"
+                    class="w-full py-3.5 rounded-xl font-bold text-sm text-slate-950 bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] transition-all shadow-lg shadow-emerald-500/20 cursor-pointer flex items-center justify-center gap-2">
+                    <span id="executeOrderBtnText">Submit Buy Order</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== API CONFIGURATION MODAL ==================== -->
+    <div id="apiModal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeApiModal()"
+        class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-modal w-full max-w-lg rounded-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div
+                        class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
+                        <i data-lucide="cloud-lightning" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="font-bold text-white text-base">Market Data Feed Settings</h3>
+                </div>
+                <button onclick="closeApiModal()"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 text-sm text-slate-300">
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    ApexTrade runs out-of-the-box with a low-latency <strong class="text-emerald-400">Realistic
+                        Geometric Brownian Motion Simulator</strong> for instant, rate-limit-free trading. Optionally,
+                    you can connect a free <strong class="text-white">Finnhub.io</strong> API key below to fetch live US
+                    stock quotes on demand.
+                </p>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">Finnhub API Key (Optional)</label>
+                    <input type="text" id="finnhubApiKeyInput" placeholder="e.g., ct8a9b1r01q..."
+                        class="w-full bg-white/[0.05] text-white font-mono text-xs px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-sky-500 focus:outline-none" />
+                </div>
+
+                <div class="rounded-xl bg-white/[0.03] border border-white/10 p-3.5 text-xs space-y-1.5 text-slate-400">
+                    <div class="font-semibold text-slate-200">How to get a free live API key:</div>
+                    <ol class="list-decimal list-inside space-y-1">
+                        <li>Create a free account at <span class="text-sky-400 font-mono">finnhub.io</span> (60
+                            calls/min free).</li>
+                        <li>Paste your API key above and click <strong class="text-white">Save & Sync Quotes</strong>.
+                        </li>
+                        <li>Leave blank anytime to use the built-in real-time market simulator.</li>
+                    </ol>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-2">
+                    <button onclick="closeApiModal()"
+                        class="px-4 py-2 rounded-xl text-xs font-medium bg-white/[0.05] hover:bg-white/10 text-slate-300 cursor-pointer">Cancel</button>
+                    <button onclick="saveApiSettings()"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 cursor-pointer flex items-center gap-1.5">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        Save & Sync Quotes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== RESET SIMULATOR CONFIRMATION MODAL ==================== -->
+    <div id="resetModal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeResetModal()"
+        class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-modal w-full max-w-sm rounded-2xl p-6 space-y-4">
+            <div class="flex items-center gap-3 text-rose-400">
+                <div
+                    class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center">
+                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-white text-base">Reset Paper Portfolio?</h3>
+                    <p class="text-xs text-slate-400">Restore default $100,000.00 balance</p>
+                </div>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                This will clear your custom trade history and restore your virtual account to its initial starter state
+                (all $100,000 in cash, no open positions).
+            </p>
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button onclick="closeResetModal()"
+                    class="px-4 py-2 rounded-xl text-xs font-medium bg-white/[0.05] hover:bg-white/10 text-slate-300 cursor-pointer">Cancel</button>
+                <button onclick="confirmResetPortfolio()"
+                    class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-500 hover:bg-rose-400 text-white cursor-pointer">Yes,
+                    Reset Account</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+    <div id="toastContainer"
+        class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none max-w-sm w-full px-4 sm:px-0">
+    </div>
+
+    <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script>
+        // =========================================================================
+        // 1. INITIAL MARKET UNIVERSE & DEFAULT PORTFOLIO STATE
+        // =========================================================================
+        const INITIAL_ASSETS = [
+            // --- STOCKS: Big Tech, Cloud & AI ---
+            { ticker: 'AAPL', name: 'Apple Inc.', category: 'STOCK', sector: 'Tech', price: 229.40, prevClose: 226.15, volatility: 0.0018, marketCap: '$3.45T', pe: '34.2', description: 'Consumer hardware, iOS ecosystem, wearables, and high-margin services.' },
+            { ticker: 'MSFT', name: 'Microsoft Corp.', category: 'STOCK', sector: 'Tech', price: 428.10, prevClose: 424.50, volatility: 0.0016, marketCap: '$3.18T', pe: '35.1', description: 'Enterprise cloud (Azure), Microsoft 365, developer tools, and AI.' },
+            { ticker: 'GOOGL', name: 'Alphabet Inc.', category: 'STOCK', sector: 'Tech', price: 176.80, prevClose: 174.20, volatility: 0.0020, marketCap: '$2.15T', pe: '23.4', description: 'Google Search, YouTube, Google Cloud, Android, and DeepMind AI.' },
+            { ticker: 'AMZN', name: 'Amazon.com Inc.', category: 'STOCK', sector: 'Tech', price: 207.65, prevClose: 204.80, volatility: 0.0021, marketCap: '$2.18T', pe: '42.6', description: 'Global e-commerce, AWS cloud infrastructure, logistics, and digital ads.' },
+            { ticker: 'META', name: 'Meta Platforms', category: 'STOCK', sector: 'Tech', price: 584.20, prevClose: 576.00, volatility: 0.0024, marketCap: '$1.48T', pe: '26.8', description: 'Facebook, Instagram, WhatsApp, Reality Labs, and open-weights Llama AI.' },
+            { ticker: 'ORCL', name: 'Oracle Corp.', category: 'STOCK', sector: 'Cloud & AI', price: 184.50, prevClose: 181.20, volatility: 0.0023, marketCap: '$495B', pe: '36.4', description: 'Enterprise database software and high-density OCI AI compute clusters.' },
+            { ticker: 'CRM', name: 'Salesforce Inc.', category: 'STOCK', sector: 'Cloud & AI', price: 329.40, prevClose: 325.10, volatility: 0.0021, marketCap: '$315B', pe: '38.2', description: 'Cloud CRM platform, Slack collaboration, and autonomous Agentforce.' },
+            { ticker: 'ADBE', name: 'Adobe Inc.', category: 'STOCK', sector: 'Tech', price: 518.75, prevClose: 523.40, volatility: 0.0022, marketCap: '$235B', pe: '31.5', description: 'Creative Cloud, Document Cloud, digital media, and Firefly generative AI.' },
+            { ticker: 'PLTR', name: 'Palantir Tech', category: 'STOCK', sector: 'Cloud & AI', price: 66.80, prevClose: 63.90, volatility: 0.0044, marketCap: '$145B', pe: '184.0', description: 'Enterprise AIP decision platforms and government defense analytics.' },
+            { ticker: 'NOW', name: 'ServiceNow Inc.', category: 'STOCK', sector: 'Cloud & AI', price: 1054.20, prevClose: 1041.00, volatility: 0.0022, marketCap: '$218B', pe: '79.4', description: 'Enterprise IT workflow automation, digital ops, and Now Assist AI.' },
+            { ticker: 'SNOW', name: 'Snowflake Inc.', category: 'STOCK', sector: 'Cloud & AI', price: 168.40, prevClose: 164.80, volatility: 0.0035, marketCap: '$56B', pe: 'N/A', description: 'Multi-cloud AI data warehousing, analytics, and enterprise data sharing.' },
+            { ticker: 'IBM', name: 'IBM Corp.', category: 'STOCK', sector: 'Tech', price: 221.30, prevClose: 219.90, volatility: 0.0015, marketCap: '$205B', pe: '22.8', description: 'Hybrid cloud (Red Hat), enterprise consulting, and quantum research.' },
+            { ticker: 'NET', name: 'Cloudflare Inc.', category: 'STOCK', sector: 'Cloud & AI', price: 104.20, prevClose: 101.60, volatility: 0.0036, marketCap: '$35B', pe: 'N/A', description: 'Global edge network, zero-trust cybersecurity, and serverless Workers.' },
+            { ticker: 'CRWD', name: 'CrowdStrike', category: 'STOCK', sector: 'Cybersecurity', price: 352.60, prevClose: 347.10, volatility: 0.0031, marketCap: '$86B', pe: '74.5', description: 'Cloud-native Falcon endpoint cybersecurity and threat intelligence.' },
+            { ticker: 'PANW', name: 'Palo Alto Networks', category: 'STOCK', sector: 'Cybersecurity', price: 388.40, prevClose: 384.90, volatility: 0.0024, marketCap: '$126B', pe: '51.2', description: 'Enterprise firewalls, cloud security posture, and AI-driven SecOps.' },
+
+            // --- STOCKS: Semiconductors ---
+            { ticker: 'NVDA', name: 'NVIDIA Corp.', category: 'STOCK', sector: 'Semis', price: 141.80, prevClose: 136.90, volatility: 0.0032, marketCap: '$3.48T', pe: '54.0', description: 'Blackwell AI GPUs, CUDA software stack, and data center networking.' },
+            { ticker: 'AMD', name: 'AMD Inc.', category: 'STOCK', sector: 'Semis', price: 142.30, prevClose: 144.80, volatility: 0.0034, marketCap: '$228B', pe: '44.5', description: 'Instinct AI accelerators, EPYC server processors, and Ryzen CPUs.' },
+            { ticker: 'AVGO', name: 'Broadcom Inc.', category: 'STOCK', sector: 'Semis', price: 174.90, prevClose: 171.30, volatility: 0.0027, marketCap: '$820B', pe: '41.2', description: 'Custom AI ASICs, high-speed Ethernet switching, and VMware cloud.' },
+            { ticker: 'TSM', name: 'TSMC', category: 'STOCK', sector: 'Semis', price: 191.40, prevClose: 187.50, volatility: 0.0025, marketCap: '$980B', pe: '28.4', description: 'World leader in advanced 3nm & 2nm semiconductor foundry manufacturing.' },
+            { ticker: 'INTC', name: 'Intel Corp.', category: 'STOCK', sector: 'Semis', price: 24.15, prevClose: 24.85, volatility: 0.0038, marketCap: '$105B', pe: 'N/A', description: 'x86 client and server CPUs undergoing US foundry transformation.' },
+            { ticker: 'QCOM', name: 'Qualcomm Inc.', category: 'STOCK', sector: 'Semis', price: 164.20, prevClose: 162.10, volatility: 0.0024, marketCap: '$185B', pe: '19.6', description: 'Snapdragon mobile SoCs, RF modems, automotive, and edge AI chips.' },
+            { ticker: 'MU', name: 'Micron Technology', category: 'STOCK', sector: 'Semis', price: 106.40, prevClose: 103.80, volatility: 0.0034, marketCap: '$118B', pe: '21.3', description: 'High-bandwidth HBM3E memory for AI servers and NAND flash storage.' },
+            { ticker: 'ARM', name: 'Arm Holdings', category: 'STOCK', sector: 'Semis', price: 146.70, prevClose: 142.90, volatility: 0.0040, marketCap: '$154B', pe: '96.0', description: 'Power-efficient CPU architectures licensing royalties across mobile and cloud.' },
+
+            // --- STOCKS: Auto, Mobility & Robotics ---
+            { ticker: 'TSLA', name: 'Tesla, Inc.', category: 'STOCK', sector: 'Auto & EV', price: 342.50, prevClose: 348.20, volatility: 0.0036, marketCap: '$1.08T', pe: '82.0', description: 'Electric vehicles, FSD autonomy, Megapack energy storage, and robotics.' },
+            { ticker: 'UBER', name: 'Uber Technologies', category: 'STOCK', sector: 'Mobility', price: 73.40, prevClose: 72.10, volatility: 0.0028, marketCap: '$158B', pe: '32.1', description: 'Global ridesharing, Uber Eats delivery, and autonomous fleet partnerships.' },
+            { ticker: 'RIVN', name: 'Rivian Automotive', category: 'STOCK', sector: 'Auto & EV', price: 11.85, prevClose: 12.15, volatility: 0.0048, marketCap: '$12.4B', pe: 'N/A', description: 'All-electric adventure SUVs, pickup trucks, and commercial vans.' },
+            { ticker: 'F', name: 'Ford Motor Co.', category: 'STOCK', sector: 'Auto & EV', price: 11.12, prevClose: 11.04, volatility: 0.0020, marketCap: '$44B', pe: '8.9', description: 'F-Series trucks, Ford Pro commercial fleet software, and hybrid vehicles.' },
+
+            // --- STOCKS: Finance & Fintech ---
+            { ticker: 'BRK.B', name: 'Berkshire Hathaway', category: 'STOCK', sector: 'Finance', price: 468.20, prevClose: 465.40, volatility: 0.0012, marketCap: '$990B', pe: '22.4', description: 'Conglomerate spanning GEICO insurance, BNSF rail, energy, and equities.' },
+            { ticker: 'JPM', name: 'JPMorgan Chase', category: 'STOCK', sector: 'Finance', price: 244.80, prevClose: 242.10, volatility: 0.0016, marketCap: '$685B', pe: '13.8', description: 'Largest US bank covering consumer banking, markets, and wealth management.' },
+            { ticker: 'V', name: 'Visa Inc.', category: 'STOCK', sector: 'Finance', price: 308.60, prevClose: 306.40, volatility: 0.0014, marketCap: '$595B', pe: '30.1', description: 'Global digital payments rails connecting merchants, banks, and cardholders.' },
+            { ticker: 'MA', name: 'Mastercard Inc.', category: 'STOCK', sector: 'Finance', price: 521.40, prevClose: 518.10, volatility: 0.0015, marketCap: '$475B', pe: '34.7', description: 'Cross-border payment network, fraud analytics, and card processing.' },
+            { ticker: 'GS', name: 'Goldman Sachs', category: 'STOCK', sector: 'Finance', price: 589.30, prevClose: 583.00, volatility: 0.0021, marketCap: '$188B', pe: '16.5', description: 'Global investment banking, M&A advisory, institutional trading, and wealth.' },
+            { ticker: 'COIN', name: 'Coinbase Global', category: 'STOCK', sector: 'Fintech', price: 298.50, prevClose: 287.40, volatility: 0.0052, marketCap: '$74B', pe: '42.0', description: 'Regulated US crypto exchange, institutional custody, and Base L2 network.' },
+            { ticker: 'HOOD', name: 'Robinhood Markets', category: 'STOCK', sector: 'Fintech', price: 36.40, prevClose: 35.10, volatility: 0.0046, marketCap: '$31B', pe: '46.5', description: 'Commission-free stocks, options, crypto trading, and Gold retirement accounts.' },
+            { ticker: 'PYPL', name: 'PayPal Holdings', category: 'STOCK', sector: 'Fintech', price: 86.75, prevClose: 85.40, volatility: 0.0026, marketCap: '$88B', pe: '18.4', description: 'Online checkout, Venmo peer-to-peer payments, and Braintree processing.' },
+
+            // --- STOCKS: Consumer, Retail & Media ---
+            { ticker: 'WMT', name: 'Walmart Inc.', category: 'STOCK', sector: 'Retail', price: 91.20, prevClose: 90.40, volatility: 0.0013, marketCap: '$720B', pe: '36.8', description: 'Omnichannel grocery, Sam’s Club, Walmart+, and automated fulfillment.' },
+            { ticker: 'COST', name: 'Costco Wholesale', category: 'STOCK', sector: 'Retail', price: 964.50, prevClose: 958.20, volatility: 0.0015, marketCap: '$425B', pe: '53.2', description: 'Membership-only warehouse clubs known for Kirkland Signature value.' },
+            { ticker: 'HD', name: 'Home Depot', category: 'STOCK', sector: 'Retail', price: 418.90, prevClose: 416.20, volatility: 0.0016, marketCap: '$410B', pe: '26.9', description: 'North America’s largest home improvement retailer and pro contractor supplier.' },
+            { ticker: 'NFLX', name: 'Netflix Inc.', category: 'STOCK', sector: 'Media', price: 889.40, prevClose: 876.50, volatility: 0.0026, marketCap: '$380B', pe: '45.2', description: 'Global streaming entertainment, live sports events, and ad-supported tier.' },
+            { ticker: 'DIS', name: 'Walt Disney Co.', category: 'STOCK', sector: 'Media', price: 114.60, prevClose: 113.80, volatility: 0.0021, marketCap: '$205B', pe: '21.7', description: 'Theme parks, cruises, Disney+, Hulu, ESPN, and Pixar/Marvel studios.' },
+            { ticker: 'SPOT', name: 'Spotify Tech', category: 'STOCK', sector: 'Media', price: 468.20, prevClose: 459.80, volatility: 0.0030, marketCap: '$92B', pe: '78.4', description: 'Leading global audio streaming platform for music, podcasts, and audiobooks.' },
+            { ticker: 'NKE', name: 'NIKE, Inc.', category: 'STOCK', sector: 'Consumer', price: 78.90, prevClose: 79.60, volatility: 0.0022, marketCap: '$116B', pe: '23.1', description: 'Global athletic footwear, apparel, Jordan Brand, and direct-to-consumer.' },
+            { ticker: 'SBUX', name: 'Starbucks Corp.', category: 'STOCK', sector: 'Consumer', price: 99.40, prevClose: 98.75, volatility: 0.0020, marketCap: '$112B', pe: '27.5', description: 'Specialty coffeehouse chain with global loyalty ecosystem and cold beverages.' },
+            { ticker: 'MCD', name: 'McDonald\'s Corp.', category: 'STOCK', sector: 'Consumer', price: 294.10, prevClose: 292.80, volatility: 0.0013, marketCap: '$212B', pe: '24.8', description: 'Global quick-service restaurant franchisor across 40,000+ locations.' },
+            { ticker: 'KO', name: 'Coca-Cola Co.', category: 'STOCK', sector: 'Consumer', price: 64.20, prevClose: 64.05, volatility: 0.0011, marketCap: '$276B', pe: '24.2', description: 'Iconic global beverage portfolio and 60+ year dividend growth aristocrat.' },
+
+            // --- STOCKS: Healthcare & Biotech ---
+            { ticker: 'LLY', name: 'Eli Lilly & Co.', category: 'STOCK', sector: 'Healthcare', price: 796.40, prevClose: 788.10, volatility: 0.0025, marketCap: '$760B', pe: '72.5', description: 'Leader in GLP-1 metabolic treatments, oncology, and Alzheimer’s therapies.' },
+            { ticker: 'UNH', name: 'UnitedHealth Group', category: 'STOCK', sector: 'Healthcare', price: 598.20, prevClose: 594.80, volatility: 0.0016, marketCap: '$545B', pe: '21.4', description: 'Health benefits insurance and Optum pharmacy, care delivery, and data.' },
+            { ticker: 'JNJ', name: 'Johnson & Johnson', category: 'STOCK', sector: 'Healthcare', price: 155.30, prevClose: 154.90, volatility: 0.0012, marketCap: '$375B', pe: '15.9', description: 'Diversified MedTech surgical robotics and innovative pharmaceuticals.' },
+            { ticker: 'PFE', name: 'Pfizer Inc.', category: 'STOCK', sector: 'Healthcare', price: 26.10, prevClose: 26.40, volatility: 0.0019, marketCap: '$148B', pe: '14.2', description: 'Global biopharmaceuticals, vaccines, and Seagen oncology pipeline.' },
+
+            // --- STOCKS: Energy, Aerospace & Defense ---
+            { ticker: 'XOM', name: 'Exxon Mobil Corp.', category: 'STOCK', sector: 'Energy', price: 118.40, prevClose: 117.10, volatility: 0.0017, marketCap: '$515B', pe: '14.6', description: 'Integrated oil & gas supermajor with Permian Basin and Guyana assets.' },
+            { ticker: 'CVX', name: 'Chevron Corp.', category: 'STOCK', sector: 'Energy', price: 161.20, prevClose: 159.90, volatility: 0.0017, marketCap: '$285B', pe: '15.3', description: 'Global upstream oil, LNG, refining, and renewable fuels producer.' },
+            { ticker: 'LMT', name: 'Lockheed Martin', category: 'STOCK', sector: 'Defense', price: 528.60, prevClose: 524.20, volatility: 0.0015, marketCap: '$126B', pe: '19.2', description: 'Aerospace and defense leader behind F-35, Sikorsky, and missile defense.' },
+            { ticker: 'BA', name: 'Boeing Co.', category: 'STOCK', sector: 'Defense', price: 154.80, prevClose: 157.30, volatility: 0.0031, marketCap: '$115B', pe: 'N/A', description: 'Commercial airliners, defense aircraft, satellites, and global services.' },
+
+            // --- ETFs: Indices, Sectors & Bonds ---
+            { ticker: 'SPY', name: 'SPDR S&P 500 ETF', category: 'ETF', sector: 'Index ETF', price: 598.40, prevClose: 595.10, volatility: 0.0011, marketCap: '$615B', pe: '25.4', description: 'Benchmark ETF tracking the 500 largest US publicly traded companies.' },
+            { ticker: 'QQQ', name: 'Invesco QQQ Trust', category: 'ETF', sector: 'Index ETF', price: 511.20, prevClose: 506.80, volatility: 0.0016, marketCap: '$310B', pe: '31.8', description: 'Tracks the Nasdaq-100 index of mega-cap technology and growth leaders.' },
+            { ticker: 'VTI', name: 'Vanguard Total Stock', category: 'ETF', sector: 'Index ETF', price: 294.60, prevClose: 293.00, volatility: 0.0011, marketCap: '$450B', pe: '24.9', description: 'Low-cost broad exposure to the entire investable US stock market.' },
+            { ticker: 'DIA', name: 'SPDR Dow Jones ETF', category: 'ETF', sector: 'Index ETF', price: 446.80, prevClose: 445.10, volatility: 0.0010, marketCap: '$38B', pe: '22.1', description: 'Tracks the 30 blue-chip industrial, financial, and tech stocks of the Dow.' },
+            { ticker: 'IWM', name: 'iShares Russell 2000', category: 'ETF', sector: 'Index ETF', price: 238.90, prevClose: 236.40, volatility: 0.0019, marketCap: '$74B', pe: '18.5', description: 'Tracks 2,000 US small-cap companies sensitive to domestic growth.' },
+            { ticker: 'SOXX', name: 'iShares Semiconductor', category: 'ETF', sector: 'Sector ETF', price: 226.40, prevClose: 221.90, volatility: 0.0026, marketCap: '$15B', pe: '32.0', description: 'Concentrated basket of top US-listed semiconductor designers & fabs.' },
+            { ticker: 'XLF', name: 'Financial Select SPDR', category: 'ETF', sector: 'Sector ETF', price: 49.85, prevClose: 49.40, volatility: 0.0014, marketCap: '$49B', pe: '16.8', description: 'Major US banks, insurers, asset managers, and payment networks.' },
+            { ticker: 'XLE', name: 'Energy Select SPDR', category: 'ETF', sector: 'Sector ETF', price: 94.30, prevClose: 93.45, volatility: 0.0018, marketCap: '$39B', pe: '13.9', description: 'S&P 500 oil, natural gas, refining, and energy equipment leaders.' },
+            { ticker: 'ARKK', name: 'ARK Innovation ETF', category: 'ETF', sector: 'Thematic ETF', price: 56.40, prevClose: 54.90, volatility: 0.0038, marketCap: '$6.4B', pe: 'N/A', description: 'Actively managed fund targeting disruptive AI, genomics, and fintech.' },
+            { ticker: 'TLT', name: 'iShares 20+ Yr Treasury', category: 'ETF', sector: 'Bond ETF', price: 91.60, prevClose: 92.10, volatility: 0.0014, marketCap: '$58B', pe: '4.4% Yld', description: 'Long-duration US Treasury bonds moving inversely to interest rates.' },
+
+            // --- CRYPTO: Layer 1s, DeFi & Meme ---
+            { ticker: 'BTC', name: 'Bitcoin', category: 'CRYPTO', sector: 'Layer 1', price: 96450.00, prevClose: 94120.00, volatility: 0.0038, marketCap: '$1.91T', pe: '21M Cap', description: 'Original decentralized proof-of-work digital gold and store of value.' },
+            { ticker: 'ETH', name: 'Ethereum', category: 'CRYPTO', sector: 'Layer 1', price: 3640.00, prevClose: 3555.00, volatility: 0.0042, marketCap: '$438B', pe: 'Staking', description: 'Leading smart contract network powering DeFi, NFTs, and L2 rollups.' },
+            { ticker: 'SOL', name: 'Solana', category: 'CRYPTO', sector: 'Layer 1', price: 238.75, prevClose: 229.10, volatility: 0.0052, marketCap: '$112B', pe: 'PoH/PoS', description: 'High-throughput, low-fee monolithic blockchain for DeFi and consumer apps.' },
+            { ticker: 'XRP', name: 'XRP', category: 'CRYPTO', sector: 'Payments', price: 2.3400, prevClose: 2.1800, volatility: 0.0058, marketCap: '$138B', pe: 'Ledger', description: 'Fast cross-border liquidity and institutional settlement ledger.' },
+            { ticker: 'BNB', name: 'BNB', category: 'CRYPTO', sector: 'Layer 1', price: 648.20, prevClose: 639.00, volatility: 0.0036, marketCap: '$96B', pe: 'BSC', description: 'Utility and gas asset powering BNB Smart Chain and exchange ecosystem.' },
+            { ticker: 'ADA', name: 'Cardano', category: 'CRYPTO', sector: 'Layer 1', price: 1.0950, prevClose: 1.0420, volatility: 0.0054, marketCap: '$39B', pe: 'Ouroboros', description: 'Research-driven proof-of-stake smart contract and governance platform.' },
+            { ticker: 'AVAX', name: 'Avalanche', category: 'CRYPTO', sector: 'Layer 1', price: 45.80, prevClose: 44.10, volatility: 0.0055, marketCap: '$19B', pe: 'Subnets', description: 'Sub-second finality blockchain featuring custom institutional subnets.' },
+            { ticker: 'LINK', name: 'Chainlink', category: 'CRYPTO', sector: 'DeFi', price: 24.60, prevClose: 23.40, volatility: 0.0050, marketCap: '$15B', pe: 'Oracle', description: 'Decentralized oracle feeds and CCIP cross-chain messaging standard.' },
+            { ticker: 'SUI', name: 'Sui', category: 'CRYPTO', sector: 'Layer 1', price: 3.4800, prevClose: 3.2900, volatility: 0.0062, marketCap: '$11B', pe: 'MoveVM', description: 'Object-centric Move smart contract chain with parallel execution.' },
+            { ticker: 'DOT', name: 'Polkadot', category: 'CRYPTO', sector: 'Layer 0', price: 8.9500, prevClose: 8.6400, volatility: 0.0051, marketCap: '$13B', pe: 'Parachain', description: 'Multichain interoperability hub connecting specialized sovereign blockchains.' },
+            { ticker: 'LTC', name: 'Litecoin', category: 'CRYPTO', sector: 'Payments', price: 122.40, prevClose: 119.80, volatility: 0.0044, marketCap: '$9.2B', pe: '84M Cap', description: 'Fast, low-fee Scrypt proof-of-work peer-to-peer payment network.' },
+            { ticker: 'UNI', name: 'Uniswap', category: 'CRYPTO', sector: 'DeFi', price: 13.85, prevClose: 13.30, volatility: 0.0053, marketCap: '$8.4B', pe: 'AMM DEX', description: 'Governance token of the largest decentralized automated market maker.' },
+            { ticker: 'DOGE', name: 'Dogecoin', category: 'CRYPTO', sector: 'Meme', price: 0.4180, prevClose: 0.4310, volatility: 0.0065, marketCap: '$61B', pe: 'Meme', description: 'Original open-source meme coin used for tipping and fast transfers.' },
+            { ticker: 'SHIB', name: 'Shiba Inu', category: 'CRYPTO', sector: 'Meme', price: 0.0000284, prevClose: 0.0000275, volatility: 0.0072, marketCap: '$16B', pe: 'Meme', description: 'Community ecosystem token on Ethereum with Shibarium L2 network.' },
+
+            // --- COMMODITIES: Metals & Energy ---
+            { ticker: 'GLD', name: 'SPDR Gold Trust', category: 'COMMODITY', sector: 'Metals', price: 245.80, prevClose: 244.10, volatility: 0.0011, marketCap: '$75B', pe: 'Spot Gold', description: 'Physically backed gold bullion trust serving as an inflation safe haven.' },
+            { ticker: 'SLV', name: 'iShares Silver Trust', category: 'COMMODITY', sector: 'Metals', price: 28.45, prevClose: 28.10, volatility: 0.0021, marketCap: '$14B', pe: 'Spot Silver', description: 'Tracks spot silver prices used in solar panels, electronics, and bullion.' },
+            { ticker: 'USO', name: 'US Oil Fund (WTI)', category: 'COMMODITY', sector: 'Energy', price: 72.40, prevClose: 73.15, volatility: 0.0024, marketCap: '$1.3B', pe: 'WTI Crude', description: 'Tracks West Texas Intermediate light sweet crude oil futures.' },
+            { ticker: 'UNG', name: 'US Natural Gas Fund', category: 'COMMODITY', sector: 'Energy', price: 14.85, prevClose: 14.40, volatility: 0.0039, marketCap: '$0.9B', pe: 'Henry Hub', description: 'Tracks US Henry Hub natural gas futures driven by weather and LNG demand.' },
+            { ticker: 'COPX', name: 'Copper Miners ETF', category: 'COMMODITY', sector: 'Metals', price: 42.60, prevClose: 41.95, volatility: 0.0023, marketCap: '$2.4B', pe: 'Copper', description: 'Global copper mining basket critical for EVs, grids, and data centers.' }
+        ];
+
+        const MARKET_CATALYSTS = [
+            { title: 'NVIDIA unveils next-gen Blackwell Ultra rack demand exceeding supply', sentiment: 'BULLISH', tickers: ['NVDA', 'TSM', 'AVGO', 'MU', 'SOXX'], sector: 'Semis', impact: 0.018 },
+            { title: 'Apple reports record Services revenue and strong iPhone upgrade cycle', sentiment: 'BULLISH', tickers: ['AAPL', 'QCOM'], sector: 'Tech', impact: 0.014 },
+            { title: 'Cloud AI infrastructure spend accelerates across hyperscalers', sentiment: 'BULLISH', tickers: ['MSFT', 'AMZN', 'GOOGL', 'ORCL', 'SNOW'], sector: 'Cloud & AI', impact: 0.015 },
+            { title: 'Hotter-than-expected CPI print pushes long Treasury yields higher', sentiment: 'BEARISH', tickers: ['TLT', 'IWM', 'ARKK'], sector: 'Index ETF', impact: -0.012 },
+            { title: 'Fed signals steady rate path as labor market cools gradually', sentiment: 'MACRO', tickers: ['SPY', 'QQQ', 'VTI', 'TLT'], sector: 'Index ETF', impact: 0.010 },
+            { title: 'Bitcoin spot ETF inflows hit $1.2B weekly surge on institutional buying', sentiment: 'BULLISH', tickers: ['BTC', 'COIN', 'HOOD', 'ETH'], sector: 'Layer 1', impact: 0.022 },
+            { title: 'Solana & DeFi DEX daily volume sets fresh all-time record', sentiment: 'BULLISH', tickers: ['SOL', 'UNI', 'LINK', 'SUI'], sector: 'DeFi', impact: 0.024 },
+            { title: 'Crypto liquidation cascade triggers sharp pullback across altcoins', sentiment: 'BEARISH', tickers: ['DOGE', 'SHIB', 'XRP', 'ADA', 'AVAX'], sector: 'Meme', impact: -0.024 },
+            { title: 'OPEC+ extends voluntary production curbs through next quarter', sentiment: 'BULLISH', tickers: ['USO', 'XOM', 'CVX', 'XLE'], sector: 'Energy', impact: 0.016 },
+            { title: 'Mild winter forecast weighs on US natural gas futures', sentiment: 'BEARISH', tickers: ['UNG', 'XLE'], sector: 'Energy', impact: -0.019 },
+            { title: 'Central bank reserve buying lifts gold and silver to session highs', sentiment: 'BULLISH', tickers: ['GLD', 'SLV', 'COPX'], sector: 'Metals', impact: 0.013 },
+            { title: 'Eli Lilly posts positive Phase 3 oral GLP-1 clinical trial results', sentiment: 'BULLISH', tickers: ['LLY', 'UNH'], sector: 'Healthcare', impact: 0.017 },
+            { title: 'Enterprise cybersecurity budgets expand after major zero-day disclosures', sentiment: 'BULLISH', tickers: ['CRWD', 'PANW', 'NET'], sector: 'Cybersecurity', impact: 0.016 },
+            { title: 'Tesla FSD miles-per-intervention update sparks EV & autonomy debate', sentiment: 'MACRO', tickers: ['TSLA', 'UBER', 'RIVN'], sector: 'Auto & EV', impact: 0.015 },
+            { title: 'Major US banks beat net interest income expectations on dealmaking rebound', sentiment: 'BULLISH', tickers: ['JPM', 'GS', 'XLF', 'BRK.B'], sector: 'Finance', impact: 0.012 },
+            { title: 'Retail sales beat estimates as warehouse & value chains gain share', sentiment: 'BULLISH', tickers: ['WMT', 'COST', 'HD', 'V', 'MA'], sector: 'Retail', impact: 0.011 },
+            { title: 'Streaming ad-tier subscriber growth accelerates past Wall Street consensus', sentiment: 'BULLISH', tickers: ['NFLX', 'DIS', 'SPOT'], sector: 'Media', impact: 0.015 },
+            { title: 'Pentagon awards multi-year next-gen defense & aerospace contract', sentiment: 'BULLISH', tickers: ['LMT', 'PLTR', 'BA'], sector: 'Defense', impact: 0.014 },
+            { title: 'Export restrictions weigh on legacy chipmakers and hardware margins', sentiment: 'BEARISH', tickers: ['INTC', 'AMD', 'QCOM'], sector: 'Semis', impact: -0.015 },
+            { title: 'Palantir signs landmark commercial AI deployment with Fortune 100 firms', sentiment: 'BULLISH', tickers: ['PLTR', 'CRM', 'NOW'], sector: 'Cloud & AI', impact: 0.020 }
+        ];
+
+        const STARTING_EQUITY = 100000.00;
+        const STORAGE_KEY = 'apextrade_sim_state_v2';
+
+        function getDefaultState() {
+            return {
+                cash: 100000.00,
+                holdings: {},
+                transactions: [],
+                limitOrders: [],
+                watchlist: ['AAPL', 'NVDA', 'SPY', 'BTC', 'GLD'],
+                news: [],
+                apiKey: '',
+                intradayHistory: [],
+                intradayTimes: []
+            };
+        }
+
+        function seedAssetHistory(asset) {
+            const pts = [];
+            const start = asset.prevClose;
+            const end = asset.price;
+            const steps = 24;
+            for (let i = 0; i < steps; i++) {
+                const t = i / (steps - 1);
+                const drift = start + (end - start) * t;
+                const wave = Math.sin(i * 0.7 + asset.ticker.charCodeAt(0)) * asset.volatility * 2.2 * end;
+                const val = i === steps - 1 ? end : Math.max(0.000001, drift + (i === 0 ? 0 : wave));
+                pts.push(Number(val.toFixed(val < 0.01 ? 7 : val < 1 ? 4 : 2)));
+            }
+            asset.history = pts;
+            asset.dayHigh = Math.max(...pts);
+            asset.dayLow = Math.min(...pts);
+        }
+
+        function buildAssetsFromInitial() {
+            const list = JSON.parse(JSON.stringify(INITIAL_ASSETS));
+            list.forEach(a => {
+                const p = state.prices && state.prices[a.ticker];
+                if (p) {
+                    a.price = p[0];
+                    a.prevClose = p[1];
+                }
+                seedAssetHistory(a);
+            });
+            return list;
+        }
+
+        // Global Application State
+        let state = loadState();
+        let assets = buildAssetsFromInitial();
+        let liveFeedEnabled = true;
+        let liveIntervalId = null;
+        let tickCounter = 0;
+        let selectedCategory = 'ALL';
+        let selectedSector = 'ALL';
+        let selectedSort = 'DEFAULT';
+        let searchQuery = '';
+        let activeTimeframe = '1D';
+        let portfolioChart = null;
+        let assetDetailChart = null;
+
+        // Order Modal State
+        let modalTicker = null;
+        let modalSide = 'BUY'; // 'BUY' | 'SELL'
+        let modalUnit = 'USD'; // 'USD' | 'QTY'
+        let modalOrderType = 'MARKET'; // 'MARKET' | 'LIMIT'
+
+        // =========================================================================
+        // 2. PERSISTENCE & FORMATTING HELPERS
+        // =========================================================================
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (typeof parsed.cash === 'number' && parsed.holdings && Array.isArray(parsed.transactions)) {
+                        parsed.limitOrders = Array.isArray(parsed.limitOrders) ? parsed.limitOrders : [];
+                        parsed.watchlist = Array.isArray(parsed.watchlist) ? parsed.watchlist : ['AAPL', 'NVDA', 'SPY', 'BTC', 'GLD'];
+                        parsed.news = Array.isArray(parsed.news) ? parsed.news : [];
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn('Could not load saved state, using defaults.', e);
+            }
+            return getDefaultState();
+        }
+
+        function saveState() {
+            try {
+                state.prices = Object.fromEntries(assets.map(a => [a.ticker, [a.price, a.prevClose]]));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('Could not persist state.', e);
+            }
+        }
+
+        function formatPrice(val) {
+            const abs = Math.abs(val);
+            let decimals = 2;
+            if (abs > 0 && abs < 0.01) decimals = 7;
+            else if (abs > 0 && abs < 1) decimals = 4;
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            }).format(val);
+        }
+
+        function formatCurrency(val, decimals = 2) {
+            if (Math.abs(val) < 1 && val !== 0 && decimals === 2) {
+                return formatPrice(val);
+            }
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            }).format(val);
+        }
+
+        function formatQty(qty) {
+            if (Number.isInteger(qty)) return qty.toString();
+            if (qty > 1000) return qty.toFixed(2).replace(/\.?0+$/, '');
+            return qty < 1 ? qty.toFixed(6).replace(/\.?0+$/, '') : qty.toFixed(4).replace(/\.?0+$/, '');
+        }
+
+        function escapeHtml(t) {
+            return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function recordHistoryPoint() {
+            state.intradayHistory = state.intradayHistory || [];
+            state.intradayTimes = state.intradayTimes || [];
+            if (state.intradayTimes.length !== state.intradayHistory.length) { state.intradayHistory = []; state.intradayTimes = []; }
+            state.intradayHistory.push(Number(calculatePortfolioMetrics().totalPortfolioValue.toFixed(2)));
+            state.intradayTimes.push(Date.now());
+            if (state.intradayHistory.length > 120) { state.intradayHistory.shift(); state.intradayTimes.shift(); }
+        }
+
+        function themeColors() {
+            return document.documentElement.classList.contains('dark')
+                ? { up: '#4aa870', down: '#e5556a', upFill: 'rgba(74,168,112,0.16)', downFill: 'rgba(229,85,106,0.16)', grid: 'rgba(255,255,255,0.06)', bg: '#15181d' }
+                : { up: '#15803d', down: '#be123c', upFill: 'rgba(21,128,61,0.12)', downFill: 'rgba(190,18,60,0.12)', grid: 'rgba(15,23,42,0.06)', bg: '#ffffff' };
+        }
+
+        function applyChartTheme() {
+            const T = themeColors();
+            if (portfolioChart) {
+                portfolioChart.options.scales.y.grid.color = T.grid;
+                portfolioChart.data.datasets[0].pointHoverBorderColor = T.bg;
+                updateChartBadge(portfolioChart.data.datasets[0].data);
+                portfolioChart.update('none');
+            }
+            if (assetDetailChart && modalTicker) {
+                updateAssetDetailChart(getAsset(modalTicker));
+            }
+        }
+
+        function setTheme(t) {
+            document.documentElement.classList.toggle('dark', t === 'dark');
+            try { localStorage.setItem('apextrade_theme', t); } catch (e) { }
+            const b = document.getElementById('themeToggleBtn');
+            if (b) {
+                b.innerHTML = `<i data-lucide="${t === 'dark' ? 'sun' : 'moon'}" class="w-4 h-4"></i><span class="hidden lg:inline">${t === 'dark' ? 'Light' : 'Dark'}</span>`;
+                lucide.createIcons();
+            }
+            applyChartTheme();
+            renderMarketList();
+        }
+
+        function toggleTheme() {
+            setTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+        }
+
+        function formatPct(pct) {
+            const sign = pct >= 0 ? '+' : '';
+            return `${sign}${pct.toFixed(2)}%`;
+        }
+
+        function getAsset(ticker) {
+            return assets.find(a => a.ticker === ticker);
+        }
+
+        function isWatchlisted(ticker) {
+            return Array.isArray(state.watchlist) && state.watchlist.includes(ticker);
+        }
+
+        function toggleWatchlist(ticker) {
+            state.watchlist = Array.isArray(state.watchlist) ? state.watchlist : [];
+            const idx = state.watchlist.indexOf(ticker);
+            if (idx >= 0) {
+                state.watchlist.splice(idx, 1);
+                showToast(`Removed ${ticker} from Watchlist`, 'info');
+            } else {
+                state.watchlist.push(ticker);
+                showToast(`Added ${ticker} to Watchlist`, 'success');
+            }
+            saveState();
+            renderMarketList();
+            if (modalTicker === ticker) updateModalWatchlistIcon();
+        }
+
+        function toggleCurrentModalWatchlist() {
+            if (modalTicker) toggleWatchlist(modalTicker);
+        }
+
+        function updateModalWatchlistIcon() {
+            const btn = document.getElementById('modalWatchlistBtn');
+            if (!btn || !modalTicker) return;
+            const starred = isWatchlisted(modalTicker);
+            btn.className = `p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer ${starred ? 'text-amber-400' : 'text-slate-400 hover:text-amber-400'}`;
+            btn.innerHTML = `<i data-lucide="star" class="w-4 h-4 ${starred ? 'fill-amber-400' : ''}"></i>`;
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 3. PORTFOLIO VALUATION, ALLOCATION & KPI UPDATES
+        // =========================================================================
+        function calculatePortfolioMetrics() {
+            let investedMarketValue = 0;
+            let totalCostBasis = 0;
+            const byCategory = { STOCK: 0, ETF: 0, CRYPTO: 0, COMMODITY: 0 };
+            const holdingKeys = Object.keys(state.holdings);
+
+            holdingKeys.forEach(ticker => {
+                const pos = state.holdings[ticker];
+                const asset = getAsset(ticker);
+                if (pos && asset && pos.qty > 0) {
+                    const val = pos.qty * asset.price;
+                    investedMarketValue += val;
+                    totalCostBasis += pos.qty * pos.avgCost;
+                    byCategory[asset.category] = (byCategory[asset.category] || 0) + val;
+                }
+            });
+
+            const totalPortfolioValue = state.cash + investedMarketValue;
+            const netPnlDollar = totalPortfolioValue - STARTING_EQUITY;
+            const netPnlPct = (netPnlDollar / STARTING_EQUITY) * 100;
+            const unrealizedPnl = investedMarketValue - totalCostBasis;
+
+            return {
+                totalPortfolioValue,
+                investedMarketValue,
+                cash: state.cash,
+                netPnlDollar,
+                netPnlPct,
+                unrealizedPnl,
+                byCategory,
+                positionsCount: holdingKeys.filter(k => state.holdings[k].qty > 0).length
+            };
+        }
+
+        function renderAllocationBar(m) {
+            const bar = document.getElementById('allocationBar');
+            const legend = document.getElementById('allocationLegend');
+            if (!bar || !legend) return;
+
+            const total = m.totalPortfolioValue || 1;
+            const slices = [
+                { label: 'Cash', val: m.cash, color: '#64748b' },
+                { label: 'Stocks', val: m.byCategory.STOCK || 0, color: '#3b82f6' },
+                { label: 'ETFs', val: m.byCategory.ETF || 0, color: '#15803d' },
+                { label: 'Crypto', val: m.byCategory.CRYPTO || 0, color: '#f59e0b' },
+                { label: 'Commodities', val: m.byCategory.COMMODITY || 0, color: '#a855f7' }
+            ].filter(s => s.val > 0.01);
+
+            bar.innerHTML = slices.map(s => {
+                const pct = (s.val / total) * 100;
+                return `<div style="width:${pct.toFixed(2)}%;background:${s.color}" title="${s.label}: ${pct.toFixed(1)}%"></div>`;
+            }).join('');
+
+            legend.innerHTML = slices.map(s => {
+                const pct = (s.val / total) * 100;
+                return `<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:${s.color}"></span>${s.label} ${pct.toFixed(0)}%</span>`;
+            }).join('');
+        }
+
+        function updateDashboardKPIs() {
+            const m = calculatePortfolioMetrics();
+            const isPositive = m.netPnlDollar >= 0;
+
+            // 1. Total Portfolio Value
+            document.getElementById('kpiTotalValue').textContent = formatCurrency(m.totalPortfolioValue);
+
+            const badgeEl = document.getElementById('kpiTotalBadge');
+            badgeEl.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono font-medium ${isPositive ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
+                }`;
+            badgeEl.innerHTML = `<i data-lucide="${isPositive ? 'arrow-up-right' : 'arrow-down-right'}" class="w-3.5 h-3.5"></i> ${formatPct(m.netPnlPct)}`;
+
+            // 2. Net Profit / Loss
+            const netPnlEl = document.getElementById('kpiNetPnl');
+            netPnlEl.textContent = `${isPositive ? '+' : ''}${formatCurrency(m.netPnlDollar)}`;
+            netPnlEl.className = `text-2xl sm:text-3xl font-bold font-mono tracking-tight ${isPositive ? 'text-emerald-400' : 'text-rose-400'
+                }`;
+
+            const pnlIconWrap = document.getElementById('kpiPnlIconWrap');
+            pnlIconWrap.className = `w-8 h-8 rounded-lg border flex items-center justify-center ${isPositive
+                ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                : 'bg-rose-500/10 border-rose-500/20 text-rose-400'
+                }`;
+            pnlIconWrap.innerHTML = `<i data-lucide="${isPositive ? 'trending-up' : 'trending-down'}" class="w-4 h-4"></i>`;
+
+            const unrealizedSign = m.unrealizedPnl >= 0 ? '+' : '';
+            document.getElementById('kpiUnrealizedText').textContent = `Open Positions P&L: ${unrealizedSign}${formatCurrency(m.unrealizedPnl)}`;
+
+            // 3. Available Cash Balance
+            document.getElementById('kpiCashBalance').textContent = formatCurrency(m.cash);
+            const cashPct = m.totalPortfolioValue > 0 ? (m.cash / m.totalPortfolioValue) * 100 : 100;
+            document.getElementById('kpiCashPct').textContent = `${cashPct.toFixed(1)}%`;
+
+            // 4. Invested Assets
+            document.getElementById('kpiInvestedValue').textContent = formatCurrency(m.investedMarketValue);
+            document.getElementById('kpiPositionsCount').textContent = `${m.positionsCount} Active Position${m.positionsCount === 1 ? '' : 's'}`;
+
+            renderAllocationBar(m);
+
+            if (activeTimeframe === '1D' && portfolioChart) {
+                updateChartData('1D', false);
+            }
+
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 4. INTERACTIVE CHART.JS PORTFOLIO & ASSET GRAPHS
+        // =========================================================================
+        function generateTimeframeSeries(tf) {
+            const currentVal = calculatePortfolioMetrics().totalPortfolioValue;
+            let labels = [];
+            let points = [];
+
+            if (tf === '1D') {
+                const baseSeries = state.intradayHistory.length >= 10
+                    ? [...state.intradayHistory]
+                    : [...Array(10).fill(STARTING_EQUITY), currentVal];
+                baseSeries[baseSeries.length - 1] = Number(currentVal.toFixed(2));
+                points = baseSeries;
+                labels = points.map((_, idx) => {
+                    if (idx === points.length - 1) return 'Now';
+                    const t = state.intradayTimes && state.intradayTimes.length === points.length ? state.intradayTimes[idx] : null;
+                    const d = new Date(t || Date.now() - (points.length - 1 - idx) * 300000);
+                    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                });
+            } else if (tf === '1W') {
+                labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'];
+                points = labels.map((_, i) => i === labels.length - 1 ? Number(currentVal.toFixed(2)) : STARTING_EQUITY);
+            } else if (tf === '1M') {
+                labels = ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4', 'Current'];
+                points = labels.map((_, i) => i === labels.length - 1 ? Number(currentVal.toFixed(2)) : STARTING_EQUITY);
+            } else if (tf === '1Y') {
+                labels = ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov', 'Now'];
+                points = labels.map((_, i) => i === labels.length - 1 ? Number(currentVal.toFixed(2)) : STARTING_EQUITY);
+            } else {
+                labels = ['Start', 'Q1', 'Q2', 'Q3', 'Q4', 'Current'];
+                points = labels.map((_, i) => i === labels.length - 1 ? Number(currentVal.toFixed(2)) : STARTING_EQUITY);
+            }
+
+            return { labels, points };
+        }
+
+        function initPortfolioChart() {
+            const ctx = document.getElementById('portfolioChart').getContext('2d');
+            const { labels, points } = generateTimeframeSeries(activeTimeframe);
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, 280);
+            gradient.addColorStop(0, 'rgba(21, 128, 61, 0.14)');
+            gradient.addColorStop(1, 'rgba(21, 128, 61, 0.0)');
+
+            portfolioChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Portfolio Value',
+                        data: points,
+                        borderColor: '#15803d',
+                        borderWidth: 2.5,
+                        backgroundColor: gradient,
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 0,
+                        pointHoverRadius: 5,
+                        pointHoverBackgroundColor: '#15803d',
+                        pointHoverBorderColor: '#f6f7f9',
+                        pointHoverBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                            titleColor: '#94a3b8',
+                            bodyColor: '#f8fafc',
+                            borderColor: 'rgba(255,255,255,0.12)',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            titleFont: { family: 'Instrument Sans', size: 11 },
+                            bodyFont: { family: 'Instrument Sans', size: 14, weight: 'bold' },
+                            callbacks: {
+                                label: (ctx) => formatCurrency(ctx.parsed.y)
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                color: '#64748b',
+                                font: { family: 'Instrument Sans', size: 10 },
+                                maxTicksLimit: 7
+                            }
+                        },
+                        y: {
+                            position: 'right',
+                            grid: {
+                                color: 'rgba(15, 23, 42, 0.06)',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#64748b',
+                                font: { family: 'Instrument Sans', size: 10 },
+                                callback: (val) => '$' + (val / 1000).toFixed(1) + 'k'
+                            }
+                        }
+                    }
+                }
+            });
+
+            updateChartBadge(points);
+        }
+
+        function updateChartBadge(points) {
+            if (!points || points.length < 2) return;
+            const start = points[0];
+            const end = points[points.length - 1];
+            const diffPct = ((end - start) / start) * 100;
+            const isUp = diffPct >= 0;
+
+            const badge = document.getElementById('chartPeriodBadge');
+            badge.textContent = `${formatPct(diffPct)} (${activeTimeframe})`;
+            badge.className = `text-xs font-mono px-2 py-0.5 rounded ${isUp ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
+                }`;
+
+            if (portfolioChart) {
+                const T = themeColors(); const lineColor = isUp ? T.up : T.down;
+                const ctx = portfolioChart.ctx;
+                const gradient = ctx.createLinearGradient(0, 0, 0, 280);
+                gradient.addColorStop(0, isUp ? T.upFill : T.downFill);
+                gradient.addColorStop(1, 'rgba(9, 13, 22, 0.0)');
+                portfolioChart.data.datasets[0].borderColor = lineColor;
+                portfolioChart.data.datasets[0].backgroundColor = gradient;
+                portfolioChart.data.datasets[0].pointHoverBackgroundColor = lineColor;
+            }
+        }
+
+        function updateChartData(tf, animate = true) {
+            activeTimeframe = tf;
+            const { labels, points } = generateTimeframeSeries(tf);
+            portfolioChart.data.labels = labels;
+            portfolioChart.data.datasets[0].data = points;
+            updateChartBadge(points);
+            portfolioChart.update(animate ? 'default' : 'none');
+        }
+
+        function updateAssetDetailChart(asset) {
+            if (!asset) return;
+            const canvas = document.getElementById('assetDetailChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const T = themeColors();
+            const isUp = asset.price >= asset.prevClose;
+            const lineColor = isUp ? T.up : T.down;
+            const gradient = ctx.createLinearGradient(0, 0, 0, 112);
+            gradient.addColorStop(0, isUp ? T.upFill : T.downFill);
+            gradient.addColorStop(1, 'rgba(0,0,0,0)');
+
+            const points = asset.history || [asset.prevClose, asset.price];
+            const labels = points.map((_, i) => i === points.length - 1 ? 'Now' : `-${(points.length - 1 - i) * 2.5}s`);
+
+            if (!assetDetailChart) {
+                assetDetailChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [{
+                            data: points,
+                            borderColor: lineColor,
+                            borderWidth: 2,
+                            backgroundColor: gradient,
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 0,
+                            pointHoverRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                                bodyColor: '#f8fafc',
+                                displayColors: false,
+                                callbacks: { label: (c) => formatPrice(c.parsed.y) }
+                            }
+                        },
+                        scales: {
+                            x: { display: false },
+                            y: {
+                                position: 'right',
+                                grid: { color: T.grid, drawBorder: false },
+                                ticks: {
+                                    color: '#64748b',
+                                    font: { family: 'Instrument Sans', size: 10 },
+                                    maxTicksLimit: 4,
+                                    callback: (v) => formatPrice(v)
+                                }
+                            }
+                        }
+                    }
+                });
+            } else {
+                assetDetailChart.data.labels = labels;
+                assetDetailChart.data.datasets[0].data = points;
+                assetDetailChart.data.datasets[0].borderColor = lineColor;
+                assetDetailChart.data.datasets[0].backgroundColor = gradient;
+                assetDetailChart.options.scales.y.grid.color = T.grid;
+                assetDetailChart.update('none');
+            }
+        }
+
+        // =========================================================================
+        // 5. MARKET EXPLORER, MOVERS, NEWS, HOLDINGS, LIMIT ORDERS & HISTORY
+        // =========================================================================
+        function populateSectorFilter() {
+            const select = document.getElementById('sectorFilterSelect');
+            if (!select) return;
+            const pool = assets.filter(a => {
+                if (selectedCategory === 'ALL') return true;
+                if (selectedCategory === 'WATCHLIST') return isWatchlisted(a.ticker);
+                return a.category === selectedCategory;
+            });
+            const sectors = [...new Set(pool.map(a => a.sector))].sort();
+            if (selectedSector !== 'ALL' && !sectors.includes(selectedSector)) {
+                selectedSector = 'ALL';
+            }
+            select.innerHTML = `<option value="ALL">All Sectors (${sectors.length})</option>` +
+                sectors.map(s => `<option value="${escapeHtml(s)}"${s === selectedSector ? ' selected' : ''}>${escapeHtml(s)}</option>`).join('');
+        }
+
+        function buildSparklineSvg(history, isUp) {
+            if (!history || history.length < 2) return '';
+            const T = themeColors();
+            const stroke = isUp ? T.up : T.down;
+            const min = Math.min(...history);
+            const max = Math.max(...history);
+            const span = max - min || 1;
+            const w = 52;
+            const h = 18;
+            const pts = history.map((v, i) => {
+                const x = (i / (history.length - 1)) * w;
+                const y = h - 2 - ((v - min) / span) * (h - 4);
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            }).join(' ');
+            return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" class="hidden sm:block shrink-0" aria-hidden="true"><polyline fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${pts}" /></svg>`;
+        }
+
+        function renderMarketList(tickDirections = {}) {
+            const container = document.getElementById('marketAssetList');
+            const countLabel = document.getElementById('marketCountLabel');
+            const query = searchQuery.trim().toLowerCase();
+
+            let filtered = assets.filter(asset => {
+                const matchesCat =
+                    selectedCategory === 'ALL' ||
+                    (selectedCategory === 'WATCHLIST' ? isWatchlisted(asset.ticker) : asset.category === selectedCategory);
+                const matchesSector = selectedSector === 'ALL' || asset.sector === selectedSector;
+                const matchesQuery = !query ||
+                    asset.ticker.toLowerCase().includes(query) ||
+                    asset.name.toLowerCase().includes(query) ||
+                    asset.sector.toLowerCase().includes(query) ||
+                    asset.category.toLowerCase().includes(query);
+                return matchesCat && matchesSector && matchesQuery;
+            });
+
+            if (selectedSort === 'GAINERS') {
+                filtered = [...filtered].sort((a, b) => ((b.price - b.prevClose) / b.prevClose) - ((a.price - a.prevClose) / a.prevClose));
+            } else if (selectedSort === 'LOSERS') {
+                filtered = [...filtered].sort((a, b) => ((a.price - a.prevClose) / a.prevClose) - ((b.price - b.prevClose) / b.prevClose));
+            } else if (selectedSort === 'VOLATILE') {
+                filtered = [...filtered].sort((a, b) => b.volatility - a.volatility);
+            } else if (selectedSort === 'PRICE_DESC') {
+                filtered = [...filtered].sort((a, b) => b.price - a.price);
+            } else if (selectedSort === 'PRICE_ASC') {
+                filtered = [...filtered].sort((a, b) => a.price - b.price);
+            } else if (selectedSort === 'ALPHA') {
+                filtered = [...filtered].sort((a, b) => a.ticker.localeCompare(b.ticker));
+            }
+
+            if (countLabel) countLabel.textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+          <div class="py-12 text-center text-slate-400 text-sm">
+            <p>${selectedCategory === 'WATCHLIST' && !query ? 'No saved assets yet. Click the ★ icon on any ticker to pin it here.' : `No assets match "<span class="text-white font-mono">${escapeHtml(searchQuery || selectedSector)}</span>"`}</p>
+          </div>
+        `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(asset => {
+                const dayChangePct = ((asset.price - asset.prevClose) / asset.prevClose) * 100;
+                const isUp = dayChangePct >= 0;
+                const ownedQty = state.holdings[asset.ticker]?.qty || 0;
+                const starred = isWatchlisted(asset.ticker);
+                const tickClass = tickDirections[asset.ticker] === 'up'
+                    ? 'tick-up'
+                    : tickDirections[asset.ticker] === 'down'
+                        ? 'tick-down'
+                        : '';
+
+                return `
+          <div
+            tabindex="0" role="button" onkeydown="if(event.key==='Enter')openTradeModal('${asset.ticker}','BUY')" onclick="openTradeModal('${asset.ticker}', 'BUY')"
+            class="group flex items-center justify-between gap-2 p-3 rounded-xl bg-white/[0.025] hover:bg-white/[0.065] border border-white/[0.07] hover:border-white/20 transition-all cursor-pointer ${tickClass}"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onclick="event.stopPropagation(); toggleWatchlist('${asset.ticker}')"
+                title="${starred ? 'Remove from Watchlist' : 'Add to Watchlist'}"
+                class="p-1 rounded-lg text-xs transition-colors cursor-pointer shrink-0 ${starred ? 'text-amber-400' : 'text-slate-500 hover:text-amber-400'}"
+              >${starred ? '★' : '☆'}</button>
+              <div
+                class="w-10 h-10 rounded-xl flex items-center justify-center font-mono font-bold text-[11px] shrink-0 border border-white/10"
+                style="background-color: rgb(var(--ink) / .06); color: rgb(var(--s300))"
+              >
+                ${asset.ticker}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-semibold text-sm text-white truncate">${asset.name}</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono mt-0.5 truncate">
+                  <span class="px-1.5 py-0 rounded bg-white/[0.06] text-slate-400 text-[10px]">${asset.sector}</span>
+                  ${ownedQty > 0 ? `<span class="text-emerald-400">Owned: ${formatQty(ownedQty)}</span>` : `<span>${asset.category}</span>`}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+              ${buildSparklineSvg(asset.history, isUp)}
+              <div class="text-right min-w-[72px]">
+                <div class="font-mono font-semibold text-sm text-white">${formatPrice(asset.price)}</div>
+                <div class="font-mono text-xs font-medium ${isUp ? 'text-emerald-400' : 'text-rose-400'}">
+                  ${formatPct(dayChangePct)}
+                </div>
+              </div>
+              <button
+                onclick="event.stopPropagation(); openTradeModal('${asset.ticker}', 'BUY')"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-slate-950 border border-emerald-500/30 transition-all cursor-pointer"
+              >
+                Trade
+              </button>
+            </div>
+          </div>
+        `;
+            }).join('');
+        }
+
+        function renderTopMovers() {
+            const strip = document.getElementById('topMoversStrip');
+            if (!strip) return;
+            const sorted = [...assets].sort((a, b) =>
+                ((b.price - b.prevClose) / b.prevClose) - ((a.price - a.prevClose) / a.prevClose)
+            );
+            const movers = [...sorted.slice(0, 4), ...sorted.slice(-3).reverse()];
+
+            strip.innerHTML = movers.map(a => {
+                const pct = ((a.price - a.prevClose) / a.prevClose) * 100;
+                const isUp = pct >= 0;
+                return `
+                  <button onclick="openTradeModal('${a.ticker}', 'BUY')"
+                    class="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl text-xs font-mono border border-white/10 bg-white/[0.03] hover:bg-white/[0.08] transition-all cursor-pointer shrink-0">
+                    <span class="font-semibold text-white">${a.ticker}</span>
+                    <span class="text-slate-400">${formatPrice(a.price)}</span>
+                    <span class="${isUp ? 'text-emerald-400' : 'text-rose-400'} font-semibold">${formatPct(pct)}</span>
+                  </button>
+                `;
+            }).join('');
+        }
+
+        function triggerMarketNewsEvent(manual = false) {
+            const tpl = MARKET_CATALYSTS[Math.floor(Math.random() * MARKET_CATALYSTS.length)];
+            const item = {
+                id: 'news-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                timestamp: Date.now(),
+                title: tpl.title,
+                sentiment: tpl.sentiment,
+                tickers: tpl.tickers,
+                sector: tpl.sector,
+                impact: tpl.impact
+            };
+
+            let touchedOwned = false;
+            assets.forEach(asset => {
+                const direct = tpl.tickers.includes(asset.ticker);
+                const sameSector = tpl.sector && asset.sector === tpl.sector;
+                if (direct || sameSector) {
+                    const mult = direct ? 1.0 : 0.4;
+                    const drift = tpl.impact * mult * (0.7 + Math.random() * 0.6);
+                    const next = Math.max(0.000001, asset.price * (1 + drift));
+                    asset.price = Number(next.toFixed(next < 0.01 ? 7 : next < 1 ? 4 : 2));
+                    if (asset.history) {
+                        asset.history.push(asset.price);
+                        if (asset.history.length > 30) asset.history.shift();
+                        asset.dayHigh = Math.max(asset.dayHigh || asset.price, asset.price);
+                        asset.dayLow = Math.min(asset.dayLow || asset.price, asset.price);
+                    }
+                    if (state.holdings[asset.ticker]?.qty > 0) touchedOwned = true;
+                }
+            });
+
+            state.news = [item, ...(state.news || [])].slice(0, 18);
+            saveState();
+            renderNewsFeed();
+
+            if (manual) {
+                refreshAllUI();
+                showToast(`Catalyst: ${tpl.title}`, tpl.impact >= 0 ? 'success' : 'sell');
+            } else if (touchedOwned) {
+                showToast(`Portfolio News: ${tpl.title}`, 'info');
+            }
+        }
+
+        function seedInitialNews() {
+            if (state.news && state.news.length > 0) return;
+            const now = Date.now();
+            state.news = [0, 4, 5].map((idx, i) => {
+                const tpl = MARKET_CATALYSTS[idx];
+                return {
+                    id: 'news-init-' + i,
+                    timestamp: now - (i + 1) * 240000,
+                    title: tpl.title,
+                    sentiment: tpl.sentiment,
+                    tickers: tpl.tickers,
+                    sector: tpl.sector,
+                    impact: tpl.impact
+                };
+            });
+        }
+
+        function renderNewsFeed() {
+            const container = document.getElementById('newsFeedList');
+            if (!container) return;
+            const newsList = state.news || [];
+            if (newsList.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">No market catalysts yet. Click "New Catalyst" to simulate breaking news.</p>`;
+                return;
+            }
+
+            container.innerHTML = newsList.map(n => {
+                const badgeClass = n.sentiment === 'BULLISH'
+                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25'
+                    : n.sentiment === 'BEARISH'
+                        ? 'bg-rose-500/15 text-rose-400 border-rose-500/25'
+                        : 'bg-sky-500/15 text-sky-400 border-sky-500/25';
+                const timeStr = new Date(n.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const tickerBtns = (n.tickers || []).slice(0, 4).map(t =>
+                    `<button onclick="openTradeModal('${t}', 'BUY')" class="px-1.5 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.14] text-white font-mono text-[10px] transition-colors cursor-pointer">${t}</button>`
+                ).join('');
+
+                return `
+                  <div class="p-3 rounded-xl bg-white/[0.025] border border-white/[0.07] space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border ${badgeClass}">${n.sentiment}</span>
+                      <span class="text-[11px] font-mono text-slate-400">${timeStr}</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-white font-medium leading-snug">${escapeHtml(n.title)}</p>
+                    <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+                      ${tickerBtns}
+                    </div>
+                  </div>
+                `;
+            }).join('');
+        }
+
+        function renderHoldingsTable() {
+            const tbody = document.getElementById('holdingsTableBody');
+            const keys = Object.keys(state.holdings).filter(k => state.holdings[k].qty > 0 && getAsset(k));
+            document.getElementById('badgeHoldingsCount').textContent = keys.length;
+
+            if (keys.length === 0) {
+                tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-10 text-center text-slate-400 text-xs">
+              You're fully in cash. Pick any stock, ETF, crypto, or commodity from the Market Explorer to invest.
+            </td>
+          </tr>
+        `;
+                return;
+            }
+
+            tbody.innerHTML = keys.map(ticker => {
+                const pos = state.holdings[ticker];
+                const asset = getAsset(ticker);
+                if (!asset) return '';
+                const marketVal = pos.qty * asset.price;
+                const costBasis = pos.qty * pos.avgCost;
+                const returnDollar = marketVal - costBasis;
+                const returnPct = costBasis > 0 ? (returnDollar / costBasis) * 100 : 0;
+                const isUp = returnDollar >= 0;
+
+                return `
+          <tr class="hover:bg-white/[0.03] transition-colors">
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2.5">
+                <span
+                  class="w-9 h-9 rounded-lg flex items-center justify-center font-mono font-bold text-[10px] shrink-0"
+                  style="background-color: rgb(var(--ink) / .06); color: rgb(var(--s300))"
+                >${asset.ticker}</span>
+                <div>
+                  <div class="font-semibold text-white text-xs sm:text-sm">${asset.ticker}</div>
+                  <div class="text-[11px] text-slate-400 hidden sm:block">${asset.name}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 px-3 text-right font-mono text-xs sm:text-sm text-slate-200">${formatQty(pos.qty)}</td>
+            <td class="py-3.5 px-3 text-right font-mono text-xs text-slate-400 hidden sm:table-cell">${formatPrice(pos.avgCost)}</td>
+            <td class="py-3.5 px-3 text-right font-mono text-xs sm:text-sm text-white">${formatPrice(asset.price)}</td>
+            <td class="py-3.5 px-3 text-right font-mono font-semibold text-xs sm:text-sm text-white">${formatCurrency(marketVal)}</td>
+            <td class="py-3.5 px-3 text-right font-mono text-xs">
+              <div class="${isUp ? 'text-emerald-400' : 'text-rose-400'} font-semibold">
+                ${isUp ? '+' : ''}${formatCurrency(returnDollar)}
+              </div>
+              <div class="${isUp ? 'text-emerald-500/80' : 'text-rose-500/80'} text-[11px]">
+                ${formatPct(returnPct)}
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button
+                  onclick="openTradeModal('${asset.ticker}', 'BUY')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 transition-all cursor-pointer"
+                >Buy</button>
+                <button
+                  onclick="openTradeModal('${asset.ticker}', 'SELL')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white transition-all cursor-pointer"
+                >Sell</button>
+              </div>
+            </td>
+          </tr>
+        `;
+            }).join('');
+        }
+
+        function renderOrdersTable() {
+            const tbody = document.getElementById('ordersTableBody');
+            const orders = state.limitOrders || [];
+            document.getElementById('badgeOrdersCount').textContent = orders.length;
+
+            if (!tbody) return;
+            if (orders.length === 0) {
+                tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 text-center text-slate-400 text-xs">No active limit orders. Switch to "Limit" inside any trade ticket to set a target price.</td>
+          </tr>
+        `;
+                return;
+            }
+
+            tbody.innerHTML = orders.map(ord => {
+                const asset = getAsset(ord.ticker);
+                const isBuy = ord.side === 'BUY';
+                const currentPrice = asset ? asset.price : ord.limitPrice;
+                const sizeText = ord.unit === 'USD'
+                    ? formatCurrency(ord.rawVal)
+                    : `${formatQty(ord.rawVal)} ${ord.ticker}`;
+
+                return `
+          <tr class="hover:bg-white/[0.03] transition-colors">
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold ${isBuy ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25' : 'bg-rose-500/15 text-rose-400 border border-rose-500/25'}">${ord.side} LIMIT</span>
+            </td>
+            <td class="py-3 px-3 font-mono font-semibold text-white text-xs sm:text-sm">${ord.ticker}</td>
+            <td class="py-3 px-3 text-right font-mono text-xs text-sky-400 font-semibold">${formatPrice(ord.limitPrice)}</td>
+            <td class="py-3 px-3 text-right font-mono text-xs text-slate-400 hidden sm:table-cell">${formatPrice(currentPrice)}</td>
+            <td class="py-3 px-3 text-right font-mono text-xs text-white">${sizeText}</td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="cancelLimitOrder('${ord.id}')"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/[0.06] hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 transition-all cursor-pointer">
+                Cancel
+              </button>
+            </td>
+          </tr>
+        `;
+            }).join('');
+        }
+
+        function cancelLimitOrder(orderId) {
+            state.limitOrders = (state.limitOrders || []).filter(o => o.id !== orderId);
+            saveState();
+            renderOrdersTable();
+            showToast('Limit order cancelled', 'info');
+        }
+
+        function renderHistoryTable() {
+            const tbody = document.getElementById('historyTableBody');
+            document.getElementById('badgeHistoryCount').textContent = state.transactions.length;
+
+            if (state.transactions.length === 0) {
+                tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 text-center text-slate-400 text-xs">No executed transactions yet.</td>
+          </tr>
+        `;
+                return;
+            }
+
+            tbody.innerHTML = state.transactions.map(tx => {
+                const isBuy = tx.side === 'BUY';
+                const d = new Date(tx.timestamp);
+                const dateStr = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+                const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                return `
+          <tr class="hover:bg-white/[0.03] transition-colors">
+            <td class="py-3 px-4 font-mono text-xs text-slate-400 whitespace-nowrap">${dateStr}, ${timeStr}</td>
+            <td class="py-3 px-3">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold ${isBuy ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25' : 'bg-rose-500/15 text-rose-400 border border-rose-500/25'
+                    }">${tx.side}</span>
+            </td>
+            <td class="py-3 px-3 font-mono font-semibold text-white text-xs sm:text-sm">${tx.ticker}</td>
+            <td class="py-3 px-3 text-right font-mono text-xs text-slate-300">${formatQty(tx.qty)}</td>
+            <td class="py-3 px-3 text-right font-mono text-xs text-slate-300">${formatPrice(tx.price)}</td>
+            <td class="py-3 px-4 text-right font-mono font-semibold text-xs sm:text-sm text-white">${formatCurrency(tx.total)}</td>
+          </tr>
+        `;
+            }).join('');
+        }
+
+        function switchPortfolioTab(tab) {
+            const tabs = {
+                holdings: { btn: document.getElementById('tabHoldingsBtn'), panel: document.getElementById('holdingsPanel') },
+                orders: { btn: document.getElementById('tabOrdersBtn'), panel: document.getElementById('ordersPanel') },
+                history: { btn: document.getElementById('tabHistoryBtn'), panel: document.getElementById('historyPanel') }
+            };
+
+            Object.entries(tabs).forEach(([key, el]) => {
+                if (!el.btn || !el.panel) return;
+                const active = key === tab;
+                el.panel.classList.toggle('hidden', !active);
+                el.btn.className = active
+                    ? 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 text-white transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap'
+                    : 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-white/[0.04] transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap';
+            });
+        }
+
+        // =========================================================================
+        // 6. BUY / SELL ORDER TICKET MODAL & EXECUTION ENGINE
+        // =========================================================================
+        function openTradeModal(ticker, side = 'BUY') {
+            const asset = getAsset(ticker);
+            if (!asset) return;
+
+            modalTicker = ticker;
+            modalSide = side;
+            modalUnit = 'USD';
+            modalOrderType = 'MARKET';
+
+            const iconEl = document.getElementById('modalAssetIcon');
+            iconEl.textContent = asset.ticker;
+            iconEl.style.backgroundColor = 'rgb(var(--ink) / .06)';
+            iconEl.style.color = 'rgb(var(--s300))';
+
+            document.getElementById('modalAssetName').textContent = asset.name;
+            document.getElementById('modalAssetBadge').textContent = asset.category;
+            document.getElementById('modalAssetSector').textContent = asset.sector;
+            document.getElementById('modalAssetMeta').textContent = asset.pe ? `• ${asset.pe}` : '';
+            document.getElementById('modalAssetDesc').textContent = asset.description || '';
+            document.getElementById('modalMarketCap').textContent = asset.marketCap || '—';
+            document.getElementById('buyTabTicker').textContent = asset.ticker;
+            document.getElementById('sellTabTicker').textContent = asset.ticker;
+
+            document.getElementById('orderAmountInput').value = '';
+            document.getElementById('limitPriceInput').value = asset.price.toFixed(asset.price < 0.01 ? 7 : asset.price < 1 ? 4 : 2);
+            const modal = document.getElementById('tradeModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            setOrderType('MARKET');
+            setOrderSide(side);
+            updateModalWatchlistIcon();
+            updateModalLiveQuote();
+
+            setTimeout(() => document.getElementById('orderAmountInput').focus(), 50);
+        }
+
+        function closeTradeModal() {
+            const modal = document.getElementById('tradeModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            modalTicker = null;
+        }
+
+        function updateModalLiveQuote() {
+            if (!modalTicker) return;
+            const asset = getAsset(modalTicker);
+            if (!asset) return;
+            const dayChangePct = ((asset.price - asset.prevClose) / asset.prevClose) * 100;
+            const isUp = dayChangePct >= 0;
+
+            document.getElementById('modalAssetPrice').textContent = formatPrice(asset.price);
+            const changeEl = document.getElementById('modalAssetChange');
+            changeEl.textContent = formatPct(dayChangePct);
+            changeEl.className = isUp ? 'text-emerald-400' : 'text-rose-400';
+
+            document.getElementById('modalDayLow').textContent = formatPrice(asset.dayLow || asset.price);
+            document.getElementById('modalDayHigh').textContent = formatPrice(asset.dayHigh || asset.price);
+
+            const ownedQty = state.holdings[modalTicker]?.qty || 0;
+            document.getElementById('modalAvailableBalance').textContent = formatCurrency(state.cash);
+            document.getElementById('modalCurrentPosition').textContent = `${formatQty(ownedQty)} ${modalTicker}`;
+
+            updateAssetDetailChart(asset);
+            recalculateOrderPreview();
+        }
+
+        function setOrderType(type) {
+            modalOrderType = type;
+            const marketBtn = document.getElementById('typeMarketBtn');
+            const limitBtn = document.getElementById('typeLimitBtn');
+            const limitGroup = document.getElementById('limitPriceGroup');
+
+            if (type === 'MARKET') {
+                marketBtn.className = 'px-2.5 py-1 rounded-md font-semibold bg-white/15 text-white transition-all cursor-pointer';
+                limitBtn.className = 'px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-white transition-all cursor-pointer';
+                limitGroup.classList.add('hidden');
+            } else {
+                limitBtn.className = 'px-2.5 py-1 rounded-md font-semibold bg-white/15 text-white transition-all cursor-pointer';
+                marketBtn.className = 'px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-white transition-all cursor-pointer';
+                limitGroup.classList.remove('hidden');
+            }
+
+            updateSubmitButtonLabel();
+            recalculateOrderPreview();
+        }
+
+        function updateSubmitButtonLabel() {
+            const execText = document.getElementById('executeOrderBtnText');
+            const hint = document.getElementById('limitHintText');
+            if (hint) {
+                hint.textContent = modalSide === 'BUY' ? 'Triggers when price ≤ target' : 'Triggers when price ≥ target';
+            }
+            if (!execText || !modalTicker) return;
+            const verb = modalOrderType === 'LIMIT' ? 'Place Limit' : 'Submit';
+            execText.textContent = `${verb} ${modalSide === 'BUY' ? 'Buy' : 'Sell'} Order (${modalTicker})`;
+        }
+
+        function setOrderSide(side) {
+            modalSide = side;
+            const buyBtn = document.getElementById('orderSideBuyBtn');
+            const sellBtn = document.getElementById('orderSideSellBtn');
+            const execBtn = document.getElementById('executeOrderBtn');
+
+            if (side === 'BUY') {
+                buyBtn.className = 'py-3 text-sm font-bold text-emerald-400 border-b-2 border-emerald-400 bg-emerald-500/10 transition-all cursor-pointer';
+                sellBtn.className = 'py-3 text-sm font-semibold text-slate-400 border-b-2 border-transparent hover:text-white transition-all cursor-pointer';
+                execBtn.className = 'w-full py-3.5 rounded-xl font-bold text-sm text-slate-950 bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] transition-all shadow-lg shadow-emerald-500/20 cursor-pointer flex items-center justify-center gap-2';
+            } else {
+                sellBtn.className = 'py-3 text-sm font-bold text-rose-400 border-b-2 border-rose-400 bg-rose-500/10 transition-all cursor-pointer';
+                buyBtn.className = 'py-3 text-sm font-semibold text-slate-400 border-b-2 border-transparent hover:text-white transition-all cursor-pointer';
+                execBtn.className = 'w-full py-3.5 rounded-xl font-bold text-sm text-white bg-rose-500 hover:bg-rose-400 active:scale-[0.99] transition-all shadow-lg shadow-rose-500/20 cursor-pointer flex items-center justify-center gap-2';
+            }
+
+            updateSubmitButtonLabel();
+            setOrderUnit(modalUnit);
+        }
+
+        function setOrderUnit(unit) {
+            modalUnit = unit;
+            const usdBtn = document.getElementById('unitUsdBtn');
+            const qtyBtn = document.getElementById('unitQtyBtn');
+            const label = document.getElementById('orderInputLabel');
+            const prefix = document.getElementById('orderInputPrefix');
+            const input = document.getElementById('orderAmountInput');
+
+            if (unit === 'USD') {
+                usdBtn.className = 'px-2.5 py-1 rounded-md font-mono font-semibold bg-white/15 text-white transition-all cursor-pointer';
+                qtyBtn.className = 'px-2.5 py-1 rounded-md font-mono font-medium text-slate-400 hover:text-white transition-all cursor-pointer';
+                label.textContent = modalSide === 'BUY' ? 'Investment Amount (USD)' : 'Sale Value (USD)';
+                prefix.textContent = '$';
+                input.classList.remove('pl-4');
+                input.classList.add('pl-9');
+            } else {
+                qtyBtn.className = 'px-2.5 py-1 rounded-md font-mono font-semibold bg-white/15 text-white transition-all cursor-pointer';
+                usdBtn.className = 'px-2.5 py-1 rounded-md font-mono font-medium text-slate-400 hover:text-white transition-all cursor-pointer';
+                label.textContent = `Quantity (${modalTicker})`;
+                prefix.textContent = '';
+                input.classList.remove('pl-9');
+                input.classList.add('pl-4');
+            }
+
+            recalculateOrderPreview();
+        }
+
+        function getEffectiveOrderPrice(asset) {
+            if (modalOrderType === 'LIMIT') {
+                const lp = parseFloat(document.getElementById('limitPriceInput').value);
+                return lp > 0 ? lp : 0;
+            }
+            return asset.price;
+        }
+
+        function applyQuickPercent(pct) {
+            if (!modalTicker) return;
+            const asset = getAsset(modalTicker);
+            const effPrice = getEffectiveOrderPrice(asset) || asset.price;
+            const ownedQty = state.holdings[modalTicker]?.qty || 0;
+            const input = document.getElementById('orderAmountInput');
+
+            if (modalSide === 'BUY') {
+                const maxUsd = state.cash * pct;
+                if (modalUnit === 'USD') {
+                    input.value = maxUsd.toFixed(2);
+                } else {
+                    input.value = (maxUsd / effPrice).toFixed(6);
+                }
+            } else {
+                const targetQty = ownedQty * pct;
+                if (modalUnit === 'QTY') {
+                    input.value = targetQty.toFixed(6);
+                } else {
+                    input.value = (targetQty * effPrice).toFixed(2);
+                }
+            }
+            recalculateOrderPreview();
+        }
+
+        function recalculateOrderPreview() {
+            if (!modalTicker) return;
+            const asset = getAsset(modalTicker);
+            const rawVal = parseFloat(document.getElementById('orderAmountInput').value) || 0;
+            const effPrice = getEffectiveOrderPrice(asset);
+            const ownedQty = state.holdings[modalTicker]?.qty || 0;
+
+            const outputLabel = document.getElementById('estimatedOutputLabel');
+            const outputVal = document.getElementById('modalEstimatedOutput');
+            const valBox = document.getElementById('orderValidationMsg');
+            const valText = document.getElementById('orderValidationText');
+            const execBtn = document.getElementById('executeOrderBtn');
+
+            let shares = 0;
+            let totalUsd = 0;
+
+            if (modalUnit === 'USD') {
+                totalUsd = rawVal;
+                shares = effPrice > 0 ? rawVal / effPrice : 0;
+                outputLabel.textContent = modalSide === 'BUY' ? `Estimated ${modalTicker} Shares` : `Shares to Sell`;
+                outputVal.textContent = `${formatQty(shares)} ${modalTicker}`;
+            } else {
+                shares = rawVal;
+                totalUsd = rawVal * effPrice;
+                outputLabel.textContent = modalSide === 'BUY' ? 'Estimated Order Cost' : 'Estimated Cash Payout';
+                outputVal.textContent = formatCurrency(totalUsd);
+            }
+
+            let errorMsg = '';
+            if (modalOrderType === 'LIMIT' && effPrice <= 0) {
+                errorMsg = 'Enter a valid target limit price above $0.';
+            } else if (rawVal <= 0) {
+                errorMsg = '';
+            } else if (modalSide === 'BUY' && totalUsd > state.cash + 0.005) {
+                errorMsg = `Insufficient buying power. Max available: ${formatCurrency(state.cash)}.`;
+            } else if (modalSide === 'SELL' && shares > ownedQty + 1e-7) {
+                errorMsg = `Insufficient ${modalTicker} balance. You own ${formatQty(ownedQty)}.`;
+            }
+
+            if (errorMsg) {
+                valText.textContent = errorMsg;
+                valBox.classList.remove('hidden');
+                execBtn.disabled = true;
+                execBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                valBox.classList.add('hidden');
+                execBtn.disabled = rawVal <= 0 || effPrice <= 0;
+                if (execBtn.disabled) {
+                    execBtn.classList.add('opacity-60');
+                } else {
+                    execBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                }
+            }
+        }
+
+        function executeFill(side, ticker, unit, rawVal, execPrice, sourceLabel = '') {
+            let shares = unit === 'USD' ? rawVal / execPrice : rawVal;
+            let totalUsd = unit === 'USD' ? rawVal : rawVal * execPrice;
+
+            if (side === 'BUY') {
+                if (totalUsd > state.cash + 0.005) return false;
+                totalUsd = Math.min(totalUsd, state.cash);
+                shares = totalUsd / execPrice;
+
+                state.cash = Math.max(0, state.cash - totalUsd);
+                const existing = state.holdings[ticker];
+                if (existing) {
+                    const newTotalCost = existing.qty * existing.avgCost + totalUsd;
+                    const newTotalQty = existing.qty + shares;
+                    existing.qty = newTotalQty;
+                    existing.avgCost = newTotalCost / newTotalQty;
+                } else {
+                    state.holdings[ticker] = { ticker, qty: shares, avgCost: execPrice };
+                }
+
+                state.transactions.unshift({
+                    id: 'tx-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                    timestamp: Date.now(),
+                    side: 'BUY',
+                    ticker,
+                    qty: shares,
+                    price: execPrice,
+                    total: totalUsd
+                });
+
+                showToast(`${sourceLabel}Bought ${formatQty(shares)} ${ticker} for ${formatCurrency(totalUsd)}`, 'success');
+                return true;
+            } else {
+                const existing = state.holdings[ticker];
+                if (!existing || shares > existing.qty + 1e-7) return false;
+                shares = Math.min(shares, existing.qty);
+                totalUsd = shares * execPrice;
+
+                state.cash += totalUsd;
+                existing.qty -= shares;
+                if (existing.qty < 1e-7) {
+                    delete state.holdings[ticker];
+                }
+
+                state.transactions.unshift({
+                    id: 'tx-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                    timestamp: Date.now(),
+                    side: 'SELL',
+                    ticker,
+                    qty: shares,
+                    price: execPrice,
+                    total: totalUsd
+                });
+
+                showToast(`${sourceLabel}Sold ${formatQty(shares)} ${ticker} for ${formatCurrency(totalUsd)}`, 'sell');
+                return true;
+            }
+        }
+
+        function processLimitOrders() {
+            const orders = state.limitOrders || [];
+            if (orders.length === 0) return;
+
+            const remaining = [];
+            let changed = false;
+
+            orders.forEach(ord => {
+                const asset = getAsset(ord.ticker);
+                if (!asset) return;
+                const triggered = ord.side === 'BUY'
+                    ? asset.price <= ord.limitPrice
+                    : asset.price >= ord.limitPrice;
+
+                if (!triggered) {
+                    remaining.push(ord);
+                    return;
+                }
+
+                changed = true;
+                const filled = executeFill(ord.side, ord.ticker, ord.unit, ord.rawVal, asset.price, 'Limit Filled: ');
+                if (!filled) {
+                    showToast(`Limit ${ord.side} ${ord.ticker} expired: insufficient funds or shares`, 'info');
+                }
+            });
+
+            if (changed) {
+                state.limitOrders = remaining;
+                renderOrdersTable();
+                renderHistoryTable();
+            }
+        }
+
+        function executeTradeOrder() {
+            if (!modalTicker) return;
+            const asset = getAsset(modalTicker);
+            const rawVal = parseFloat(document.getElementById('orderAmountInput').value) || 0;
+            if (rawVal <= 0) return;
+
+            if (modalOrderType === 'LIMIT') {
+                const limitPrice = parseFloat(document.getElementById('limitPriceInput').value) || 0;
+                if (limitPrice <= 0) return;
+
+                const immediateFill = modalSide === 'BUY'
+                    ? asset.price <= limitPrice
+                    : asset.price >= limitPrice;
+
+                if (immediateFill) {
+                    if (!executeFill(modalSide, modalTicker, modalUnit, rawVal, asset.price)) return;
+                } else {
+                    const estTotal = modalUnit === 'USD' ? rawVal : rawVal * limitPrice;
+                    const estShares = modalUnit === 'USD' ? rawVal / limitPrice : rawVal;
+                    const ownedQty = state.holdings[modalTicker]?.qty || 0;
+
+                    if (modalSide === 'BUY' && estTotal > state.cash + 0.005) return;
+                    if (modalSide === 'SELL' && estShares > ownedQty + 1e-7) return;
+
+                    state.limitOrders = state.limitOrders || [];
+                    state.limitOrders.unshift({
+                        id: 'ord-' + Date.now(),
+                        timestamp: Date.now(),
+                        side: modalSide,
+                        ticker: modalTicker,
+                        limitPrice,
+                        unit: modalUnit,
+                        rawVal
+                    });
+                    showToast(`Limit ${modalSide} ${modalTicker} set @ ${formatPrice(limitPrice)}`, 'info');
+                }
+            } else {
+                if (!executeFill(modalSide, modalTicker, modalUnit, rawVal, asset.price)) return;
+            }
+
+            saveState();
+            closeTradeModal();
+            refreshAllUI();
+        }
+
+        // =========================================================================
+        // 7. LIVE MARKET SIMULATION ENGINE & OPTIONAL FINNHUB API SYNC
+        // =========================================================================
+        function simulateMarketTick() {
+            if (!liveFeedEnabled) return;
+            const tickDirections = {};
+            tickCounter++;
+
+            assets.forEach(asset => {
+                const shock = (Math.random() - 0.492) * 2 * asset.volatility;
+                const oldPrice = asset.price;
+                const next = Math.max(0.000001, oldPrice * (1 + shock));
+                asset.price = Number(next.toFixed(next < 0.01 ? 7 : next < 1 ? 4 : 2));
+
+                if (asset.history) {
+                    asset.history.push(asset.price);
+                    if (asset.history.length > 30) asset.history.shift();
+                    asset.dayHigh = Math.max(asset.dayHigh || asset.price, asset.price);
+                    asset.dayLow = Math.min(asset.dayLow || asset.price, asset.price);
+                }
+
+                if (asset.price > oldPrice) tickDirections[asset.ticker] = 'up';
+                else if (asset.price < oldPrice) tickDirections[asset.ticker] = 'down';
+            });
+
+            if (tickCounter % 10 === 0) {
+                triggerMarketNewsEvent(false);
+            }
+
+            processLimitOrders();
+            recordHistoryPoint();
+            saveState();
+            updateDashboardKPIs();
+            renderTopMovers();
+            renderMarketList(tickDirections);
+            renderHoldingsTable();
+            if (modalTicker) updateModalLiveQuote();
+        }
+
+        function toggleLiveFeed() {
+            liveFeedEnabled = !liveFeedEnabled;
+            const btn = document.getElementById('liveFeedToggleBtn');
+            const dot = document.getElementById('liveIndicatorDot');
+            const text = document.getElementById('liveFeedStatusText');
+
+            if (liveFeedEnabled) {
+                btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all cursor-pointer bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20';
+                dot.innerHTML = `
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+        `;
+                text.textContent = 'ON';
+                showToast('Live market simulation resumed', 'info');
+            } else {
+                btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all cursor-pointer bg-white/[0.04] border-white/10 text-slate-400 hover:text-white';
+                dot.innerHTML = `<span class="relative inline-flex rounded-full h-2 w-2 bg-slate-500"></span>`;
+                text.textContent = 'PAUSED';
+                showToast('Live market prices paused', 'info');
+            }
+        }
+
+        async function fetchLiveFinnhubQuotes(apiKey) {
+            const usEquities = assets.filter(a => a.category !== 'CRYPTO');
+            const prioritized = [
+                ...usEquities.filter(a => state.holdings[a.ticker]?.qty > 0 || isWatchlisted(a.ticker)),
+                ...usEquities.filter(a => !(state.holdings[a.ticker]?.qty > 0 || isWatchlisted(a.ticker)))
+            ].slice(0, 40);
+            let updatedCount = 0;
+
+            await Promise.all(prioritized.map(async (stock) => {
+                try {
+                    const res = await fetch(`https://finnhub.io/api/v1/quote?symbol=${stock.ticker}&token=${encodeURIComponent(apiKey)}`);
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (data && typeof data.c === 'number' && data.c > 0) {
+                        stock.price = Number(data.c.toFixed(2));
+                        if (typeof data.pc === 'number' && data.pc > 0) {
+                            stock.prevClose = Number(data.pc.toFixed(2));
+                        }
+                        seedAssetHistory(stock);
+                        updatedCount++;
+                    }
+                } catch (err) {
+                    console.warn(`Finnhub quote fetch failed for ${stock.ticker}:`, err);
+                }
+            }));
+
+            if (updatedCount > 0) {
+                document.getElementById('dataSourceBadge').textContent = 'FINNHUB LIVE';
+                document.getElementById('dataSourceBadge').className = 'text-[10px] font-mono uppercase px-2 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30';
+                refreshAllUI();
+                showToast(`Synced ${updatedCount} live US quotes from Finnhub`, 'success');
+            } else {
+                showToast('Could not fetch live quotes—check API key or rate limit. Using simulator.', 'sell');
+            }
+        }
+
+        // =========================================================================
+        // 8. MODALS (API & RESET) & TOAST NOTIFICATIONS
+        // =========================================================================
+        function openApiModal() {
+            document.getElementById('finnhubApiKeyInput').value = state.apiKey || '';
+            const modal = document.getElementById('apiModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeApiModal() {
+            const modal = document.getElementById('apiModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveApiSettings() {
+            const key = document.getElementById('finnhubApiKeyInput').value.trim();
+            state.apiKey = key;
+            saveState();
+            closeApiModal();
+
+            if (key) {
+                showToast('Syncing live market quotes...', 'info');
+                await fetchLiveFinnhubQuotes(key);
+            } else {
+                document.getElementById('dataSourceBadge').textContent = 'SIM FEED';
+                document.getElementById('dataSourceBadge').className = 'text-[10px] font-mono uppercase px-2 py-1 rounded-lg bg-white/[0.05] text-slate-300 border border-white/10';
+                showToast('Switched to built-in real-time simulator feed', 'info');
+            }
+        }
+
+        function openResetModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetPortfolio() {
+            state = getDefaultState();
+            assets = buildAssetsFromInitial();
+            seedInitialNews();
+            populateSectorFilter();
+            saveState();
+            closeResetModal();
+            refreshAllUI();
+            updateChartData(activeTimeframe, true);
+            showToast('Simulator reset to $100,000.00 starter account', 'info');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'border-emerald-500/40 bg-[var(--card)] text-emerald-200',
+                sell: 'border-rose-500/40 bg-[var(--card)] text-rose-200',
+                info: 'border-sky-500/40 bg-[var(--card)] text-sky-200'
+            };
+
+            const icons = {
+                success: 'check-circle-2',
+                sell: 'arrow-down-left',
+                info: 'info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border backdrop-blur-xl shadow-2xl text-xs font-medium transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+        <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
+        <span class="flex-1">${escapeHtml(message)}</span>
+      `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        // =========================================================================
+        // 9. EVENT LISTENERS & INITIALIZATION
+        // =========================================================================
+        function refreshAllUI() {
+            updateDashboardKPIs();
+            renderTopMovers();
+            renderMarketList();
+            renderHoldingsTable();
+            renderOrdersTable();
+            renderHistoryTable();
+            renderNewsFeed();
+            lucide.createIcons();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            seedInitialNews();
+            populateSectorFilter();
+
+            const marketSearch = document.getElementById('marketSearchInput');
+            const navSearch = document.getElementById('navQuickSearch');
+            const sectorSelect = document.getElementById('sectorFilterSelect');
+            const sortSelect = document.getElementById('marketSortSelect');
+
+            marketSearch.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                navSearch.value = searchQuery;
+                renderMarketList();
+            });
+
+            navSearch.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                marketSearch.value = searchQuery;
+                renderMarketList();
+            });
+
+            sectorSelect.addEventListener('change', (e) => {
+                selectedSector = e.target.value;
+                renderMarketList();
+            });
+
+            sortSelect.addEventListener('change', (e) => {
+                selectedSort = e.target.value;
+                renderMarketList();
+            });
+
+            // Category Filter Buttons
+            document.querySelectorAll('.cat-filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedCategory = btn.dataset.cat;
+                    document.querySelectorAll('.cat-filter-btn').forEach(b => {
+                        b.className = 'cat-filter-btn px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white/[0.04] text-slate-400 hover:text-white border border-white/10 transition-all cursor-pointer whitespace-nowrap';
+                    });
+                    btn.className = 'cat-filter-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-400/15 text-amber-200 border border-amber-400/30 transition-all cursor-pointer whitespace-nowrap';
+                    populateSectorFilter();
+                    renderMarketList();
+                });
+            });
+
+            // Chart Timeframe Buttons
+            document.querySelectorAll('.tf-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tf-btn').forEach(b => {
+                        b.className = 'tf-btn px-3 py-1 rounded-lg text-xs font-mono font-medium text-slate-400 hover:text-white transition-all cursor-pointer';
+                    });
+                    btn.className = 'tf-btn px-3 py-1 rounded-lg text-xs font-mono font-semibold bg-amber-400 text-slate-950 transition-all cursor-pointer';
+                    updateChartData(btn.dataset.tf, true);
+                });
+            });
+
+            // Close modals on Escape key & quick '/' search focus
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && modalTicker && (document.activeElement.id === 'orderAmountInput' || document.activeElement.id === 'limitPriceInput')) executeTradeOrder();
+                if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); (navSearch.offsetParent ? navSearch : marketSearch).focus(); }
+                if (e.key === 'Escape') {
+                    closeTradeModal();
+                    closeApiModal();
+                    closeResetModal();
+                }
+            });
+
+            // Initialize Chart & UI
+            initPortfolioChart();
+            setTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+            refreshAllUI();
+            if (state.apiKey) fetchLiveFinnhubQuotes(state.apiKey);
+
+            // Start live market simulation every 2.5 seconds
+            liveIntervalId = setInterval(simulateMarketTick, 2500);
+        });
+    </script>
+</body>
+
+</html>
